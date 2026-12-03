@@ -132,10 +132,11 @@ export function pageLoader(viewModels: ViewModels): ArtboardBuilder {
       [100, cupBottom - 4, "easeIn"],
       [124, 0],
     ])
-    // Cup fills, then drains at the end of the loop.
+    // Cup fills from the moment the stream lands (frame ~20), fastest at first
+    // like a real pour, then drains at the end of the loop.
     .key(liquidRect, "height", [
       [0, 0],
-      [14, 0, "easeInOut"],
+      [20, 0, "easeOut"],
       [118, full],
       [176, full, "easeIn"],
       [204, 0],
