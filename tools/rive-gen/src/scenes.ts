@@ -1,7 +1,7 @@
 // Coffee-themed loading animations: Spinner, PageLoader, Refresh.
 // Each artboard ships a state machine (the runtime contract for the app).
 
-import { ArtboardBuilder, type Ref } from "./builder.ts";
+import { ArtboardBuilder, ViewModels, type Ref } from "./builder.ts";
 
 export const palette = {
   espresso: 0xff3b2416,
@@ -39,8 +39,8 @@ function ring(ab: ArtboardBuilder, cx: number, cy: number, d: number, thickness:
   return { arc, trim };
 }
 
-export function spinner(): ArtboardBuilder {
-  const ab = new ArtboardBuilder("Spinner", 128, 128);
+export function spinner(viewModels: ViewModels): ArtboardBuilder {
+  const ab = new ArtboardBuilder("Spinner", 128, 128, { viewModels });
   const { arc, trim } = ring(ab, 64, 64, 84, 9);
   const b = bean(ab, 64, 64, 34, ab.root);
 
@@ -61,9 +61,9 @@ export function spinner(): ArtboardBuilder {
   return ab;
 }
 
-export function pageLoader(): ArtboardBuilder {
+export function pageLoader(viewModels: ViewModels): ArtboardBuilder {
   // Rive draws objects declared first on top, so this goes front to back.
-  const ab = new ArtboardBuilder("PageLoader", 240, 240);
+  const ab = new ArtboardBuilder("PageLoader", 240, 240, { viewModels });
   const cupX = 112;
   const cupBottom = 186;
   const cupShape = {
@@ -163,8 +163,16 @@ export function pageLoader(): ArtboardBuilder {
   return ab;
 }
 
-export function refresh(): ArtboardBuilder {
-  const ab = new ArtboardBuilder("Refresh", 128, 128);
+export function refresh(viewModels: ViewModels): ArtboardBuilder {
+  // The app drives this artboard through the "Refresh" view model.
+  const viewModel = viewModels.add({
+    name: "Refresh",
+    properties: [
+      { name: "pull", kind: "number", default: 0 },
+      { name: "refreshing", kind: "boolean", default: false },
+    ],
+  });
+  const ab = new ArtboardBuilder("Refresh", 128, 128, { viewModels, viewModel });
   const { arc, trim } = ring(ab, 64, 64, 72, 8);
   const b = bean(ab, 64, 64, 30, ab.root);
 
@@ -198,14 +206,12 @@ export function refresh(): ArtboardBuilder {
     .key(b, "scaleY", [[0, 1, "easeInOut"], [F / 2, 0.82, "easeInOut"], [F, 1]]);
 
   ab.stateMachine("Refresh")
-    .input("pull", "number", 0)
-    .input("refreshing", "bool", false)
     .blendState("Pull", "pull", [
       { animation: "pull_0", value: 0 },
       { animation: "pull_100", value: 100 },
-    ], [{ to: "Refreshing", conditions: [{ input: "refreshing", value: true }], durationMs: 150 }])
+    ], [{ to: "Refreshing", conditions: [{ property: "refreshing", value: true }], durationMs: 150 }])
     .animationState("Refreshing", "refreshing", [
-      { to: "Pull", conditions: [{ input: "refreshing", value: false }], durationMs: 250 },
+      { to: "Pull", conditions: [{ property: "refreshing", value: false }], durationMs: 250 },
     ])
     .entry("Pull");
   return ab;

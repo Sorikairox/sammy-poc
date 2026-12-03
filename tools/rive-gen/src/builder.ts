@@ -124,11 +124,73 @@ export interface Ref<N extends TypeName> {
   index: number;
 }
 
-type InputKind = "number" | "bool" | "trigger";
+// ---------------------------------------------------------------------------
+// View models (data binding). This replaces state machine inputs, which the
+// runtime now reports as deprecated. The app sets these properties at runtime.
+
+export type VmPropertyKind = "number" | "boolean";
+export interface ViewModelSpec {
+  name: string;
+  properties: Array<{ name: string; kind: VmPropertyKind; default: number | boolean }>;
+}
+
+export class ViewModels {
+  list: ViewModelSpec[] = [];
+
+  add(spec: ViewModelSpec): number {
+    this.list.push(spec);
+    return this.list.length - 1;
+  }
+
+  /** Path bytes used by DataBindContext.sourcePathIds: varuint [viewModel, property]. */
+  path(viewModel: number, property: string): { bytes: Uint8Array; kind: VmPropertyKind } {
+    const vm = this.list[viewModel];
+    const index = vm.properties.findIndex((p) => p.name === property);
+    if (index < 0) throw new Error(`View model ${vm.name} has no property ${property}`);
+    return { bytes: Uint8Array.from([viewModel, index]), kind: vm.properties[index].kind };
+  }
+
+  toObjects(): RiveObject[] {
+    const out: RiveObject[] = [];
+    this.list.forEach((vm, vmIndex) => {
+      out.push(obj("ViewModel", { name: vm.name }));
+      for (const p of vm.properties) {
+        out.push(
+          p.kind === "number"
+            ? obj("ViewModelPropertyNumber", { name: p.name })
+            : obj("ViewModelPropertyBoolean", { name: p.name }),
+        );
+      }
+      out.push(obj("ViewModelInstance", { viewModelId: vmIndex, name: "Default" }));
+      vm.properties.forEach((p, i) => {
+        out.push(
+          p.kind === "number"
+            ? obj("ViewModelInstanceNumber", { viewModelPropertyId: i, propertyValue: Number(p.default) })
+            : obj("ViewModelInstanceBoolean", { viewModelPropertyId: i, propertyValue: Boolean(p.default) }),
+        );
+      });
+    });
+    return out;
+  }
+}
+
+/** A bindable property followed by the data bind that feeds it from the view model. */
+function bindable(path: { bytes: Uint8Array; kind: VmPropertyKind }): RiveObject[] {
+  return path.kind === "number"
+    ? [
+        obj("BindablePropertyNumber", {}),
+        obj("DataBindContext", { propertyKey: T.BindablePropertyNumber.props.propertyValue, sourcePathIds: path.bytes }),
+      ]
+    : [
+        obj("BindablePropertyBoolean", {}),
+        obj("DataBindContext", { propertyKey: T.BindablePropertyBoolean.props.propertyValue, sourcePathIds: path.bytes }),
+      ];
+}
+
 interface Condition {
-  input: string;
+  property: string;
   op?: "==" | "!=" | "<=" | ">=" | "<" | ">";
-  value?: number | boolean;
+  value: number | boolean;
 }
 interface TransitionSpec {
   to: string;
@@ -140,25 +202,24 @@ interface StateSpec {
   name: string;
   kind: "animation" | "blend1d";
   animation?: string;
-  blendInput?: string;
+  blendProperty?: string;
   blend?: Array<{ animation: string; value: number }>;
   transitions: TransitionSpec[];
 }
 
 export class StateMachineBuilder {
-  inputs: Array<{ name: string; kind: InputKind; value?: number | boolean }> = [];
   states: StateSpec[] = [];
   entryTo = "";
   anyTransitions: TransitionSpec[] = [];
   name: string;
-  constructor(name: string) {
+  viewModels: ViewModels;
+  viewModel: number | undefined;
+  constructor(name: string, viewModels: ViewModels, viewModel: number | undefined) {
     this.name = name;
+    this.viewModels = viewModels;
+    this.viewModel = viewModel;
   }
 
-  input(name: string, kind: InputKind, value?: number | boolean): this {
-    this.inputs.push({ name, kind, value });
-    return this;
-  }
   entry(to: string): this {
     this.entryTo = to;
     return this;
@@ -171,37 +232,33 @@ export class StateMachineBuilder {
     this.states.push({ name, kind: "animation", animation, transitions });
     return this;
   }
+  /** Blend between poses using a number property of the artboard's view model. */
   blendState(
     name: string,
-    blendInput: string,
+    blendProperty: string,
     blend: Array<{ animation: string; value: number }>,
     transitions: TransitionSpec[] = [],
   ): this {
-    this.states.push({ name, kind: "blend1d", blendInput, blend, transitions });
+    this.states.push({ name, kind: "blend1d", blendProperty, blend, transitions });
     return this;
   }
 
+  private path(property: string) {
+    if (this.viewModel === undefined) throw new Error(`${this.name}: artboard has no view model`);
+    return this.viewModels.path(this.viewModel, property);
+  }
+
   toObjects(animationIndex: (name: string) => number): RiveObject[] {
-    const out: RiveObject[] = [obj("StateMachine", { name: this.name })];
-    for (const i of this.inputs) {
-      if (i.kind === "number")
-        out.push(obj("StateMachineNumber", { name: i.name, value: Number(i.value ?? 0) }));
-      else if (i.kind === "bool")
-        out.push(obj("StateMachineBool", { name: i.name, value: Boolean(i.value) }));
-      else out.push(obj("StateMachineTrigger", { name: i.name }));
-    }
-    out.push(obj("StateMachineLayer", { name: "Layer 1" }));
+    const out: RiveObject[] = [
+      obj("StateMachine", { name: this.name }),
+      obj("StateMachineLayer", { name: "Layer 1" }),
+    ];
 
     // Layer state order: Entry(0), Any(1), Exit(2), then custom states.
     const stateIndex = (name: string): number => {
       const i = this.states.findIndex((s) => s.name === name);
       if (i < 0) throw new Error(`Unknown state ${name}`);
       return i + 3;
-    };
-    const inputIndex = (name: string): number => {
-      const i = this.inputs.findIndex((x) => x.name === name);
-      if (i < 0) throw new Error(`Unknown input ${name}`);
-      return i;
     };
     const transitions = (list: TransitionSpec[]): RiveObject[] => {
       const res: RiveObject[] = [];
@@ -217,27 +274,16 @@ export class StateMachineBuilder {
           }),
         );
         for (const c of t.conditions ?? []) {
-          const input = this.inputs[inputIndex(c.input)];
+          const path = this.path(c.property);
           const opValue = ["==", "!=", "<=", ">=", "<", ">"].indexOf(c.op ?? "==");
-          if (input.kind === "trigger") {
-            res.push(obj("TransitionTriggerCondition", { inputId: inputIndex(c.input) }));
-          } else if (input.kind === "bool") {
-            // Bool conditions encode true/false as equal / notEqual to true.
-            res.push(
-              obj("TransitionBoolCondition", {
-                inputId: inputIndex(c.input),
-                opValue: c.value === false ? 1 : 0,
-              }),
-            );
-          } else {
-            res.push(
-              obj("TransitionNumberCondition", {
-                inputId: inputIndex(c.input),
-                opValue,
-                value: Number(c.value ?? 0),
-              }),
-            );
-          }
+          res.push(obj("TransitionViewModelCondition", { opValue }));
+          res.push(...bindable(path));
+          res.push(obj("TransitionPropertyViewModelComparator", {}));
+          res.push(
+            path.kind === "number"
+              ? obj("TransitionValueNumberComparator", { value: Number(c.value) })
+              : obj("TransitionValueBooleanComparator", { value: Boolean(c.value) }),
+          );
         }
       }
       return res;
@@ -252,7 +298,9 @@ export class StateMachineBuilder {
       if (s.kind === "animation") {
         out.push(obj("AnimationState", { animationId: animationIndex(s.animation!) }));
       } else {
-        out.push(obj("BlendState1DInput", { inputId: inputIndex(s.blendInput!) }));
+        // The blend state picks up the bindable property imported just before it.
+        out.push(...bindable(this.path(s.blendProperty!)));
+        out.push(obj("BlendState1DViewModel", {}));
         for (const b of s.blend!) {
           out.push(
             obj("BlendAnimation1D", { animationId: animationIndex(b.animation), value: b.value }),
@@ -269,10 +317,29 @@ export class ArtboardBuilder {
   objects: RiveObject[] = [];
   animations: Animation[] = [];
   stateMachines: StateMachineBuilder[] = [];
+  viewModels: ViewModels;
+  viewModel: number | undefined;
 
-  constructor(name: string, width: number, height: number, background?: number) {
+  constructor(
+    name: string,
+    width: number,
+    height: number,
+    opts: { viewModels: ViewModels; viewModel?: number; background?: number },
+  ) {
+    this.viewModels = opts.viewModels;
+    this.viewModel = opts.viewModel;
+    const { background } = opts;
     this.objects.push(
-      obj("Artboard", { name, width, height, originX: 0, originY: 0, clip: true }),
+      obj("Artboard", {
+        name,
+        width,
+        height,
+        originX: 0,
+        originY: 0,
+        clip: true,
+        defaultStateMachineId: 0,
+        ...(opts.viewModel !== undefined ? { viewModelId: opts.viewModel } : {}),
+      }),
     );
     if (background !== undefined) {
       const bg = this.add("Shape", { name: "Background", x: width / 2, y: height / 2 }, this.root);
@@ -318,7 +385,7 @@ export class ArtboardBuilder {
   }
 
   stateMachine(name: string): StateMachineBuilder {
-    const sm = new StateMachineBuilder(name);
+    const sm = new StateMachineBuilder(name, this.viewModels, this.viewModel);
     this.stateMachines.push(sm);
     return sm;
   }

@@ -10,22 +10,23 @@
 
 | Option | Designer-friendly | State-driven | Payload | Notes |
 |---|---|---|---|---|
-| **Rive** | Yes (Rive editor) | **Yes — built-in state machines** | WASM runtime (`@rive-app/canvas`: ~2.2 MB uncompressed, cached) + tiny `.riv` files | `@rive-app/react-canvas`. Best for rich, reactive scenes. |
+| **Rive** | Yes (Rive editor) | **Yes — built-in state machines** | WASM runtime (`@rive-app/canvas-lite`: ~350 KB gzipped, cached) + tiny `.riv` files | `@rive-app/react-canvas`. Best for rich, reactive scenes. |
 | Lottie / dotLottie | Yes (After Effects, LottieFiles) | Limited (segments; dotLottie state machines are newer) | Player + JSON (JSON can get large) | Huge library of ready-made coffee animations. |
 | SVG + CSS / Motion (Framer Motion) | No (developer-built) | Yes, in React state | Smallest | Full control, accessible, but every scene is hand-coded. |
 
 ## Recommendation: Rive for brewing scenes, Motion for UI
 
-1. **Author in Rive** one file per scene, e.g. `brew.riv`, with a state machine `Brew` and inputs:
+1. **Author in Rive** one file per scene, e.g. `brew.riv`, with a state machine `Brew` driven by a view model `Brew` (Rive data binding; state machine inputs are deprecated):
    - `step` (number: 0 received, 1 grinding, 2 brewing, 3 ready)
    - `drink` (number: espresso / latte / filter… changes cup & liquid color)
    - `tap` (trigger: small reaction when the user taps the cup)
-   These input names are the contract between design and code.
+   These view model and property names are the contract between design and code.
 2. **`apps/web/features/brew-animation/`**:
    - `brew-steps.ts` — `BrewStep`, input name constants, `mapPrepStatusToStep(status)`; unit-tested with Vitest
-   - `BrewAnimation.tsx` — `<BrewAnimation status="brewing" drink="latte" />` using `useRive` + `useStateMachineInput`
-3. **Data flow:** API prep status → `mapPrepStatusToStep` → state machine input. Rive handles transitions and loops, so components never hard-code timings.
+   - `BrewAnimation.tsx` — `<BrewAnimation status="brewing" drink="latte" />` using `useRive` (with `autoBind`) and the view model instance API
+3. **Data flow:** API prep status → `mapPrepStatusToStep` → view model property. Rive handles transitions and loops, so components never hard-code timings.
 4. **Performance:**
+   - use the `canvas-lite` runtime (`@rive-app/react-canvas-lite`): 859 KB wasm, ~350 KB gzipped, vs ~940 KB gzipped for the full `canvas` build. It has no text or audio, which these scenes don't need.
    - lazy-load the Rive runtime (dynamic import) only on screens that show a scene
    - precache `.riv` files and the WASM in the service worker
    - pause when the tab is hidden (`visibilitychange`) or the canvas is off-screen
@@ -36,16 +37,12 @@ Use Motion (Framer Motion) or CSS transitions for UI micro-interactions (buttons
 If the Rive runtime size turns out too heavy for the first load, fall back to hand-built SVG + Motion for the order tracking scene; the `BrewAnimation` props API stays the same.
 
 ## Done: placeholder loaders
-`assets/animations/coffee-loaders.riv` (8.7 KB) holds three artboards, generated from TypeScript by `tools/rive-gen` (see its README for the contract):
+`assets/animations/coffee-loaders.riv` (8.8 KB, 3.5 KB gzipped) holds three artboards, generated from TypeScript by `tools/rive-gen` (see its README for the contract):
 - `Spinner`: inline loader, loops
 - `PageLoader`: cup filling with steam, loops
-- `Refresh`: pull-to-refresh, inputs `pull` (0–100) and `refreshing` (bool)
+- `Refresh`: pull-to-refresh, driven by the `Refresh` view model: `pull` (number 0–100), `refreshing` (boolean)
 
-These are placeholders, and they were checked with `@rive-app/canvas` 2.50.0. Final art should come from the Rive editor and keep the same names.
-
-Notes from the prototype:
-- The runtime warns that state machine *inputs* are deprecated in favor of **data binding** (view models). Inputs still work. Plan to move the contract to view model properties once final art is made in the editor.
-- Try `@rive-app/canvas-lite` (no text/audio support) to cut runtime size.
+These are placeholders, and they were checked with `@rive-app/canvas-lite` 2.50.0 and the data binding API (`autoBind: true`, `viewModelInstance.number("pull")`). Final art should come from the Rive editor and keep the same names.
 
 ## Steps
 - [ ] Set up monorepo skeleton (pnpm + Turborepo) with `apps/web` (Next.js PWA)

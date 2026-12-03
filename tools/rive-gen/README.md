@@ -16,11 +16,22 @@ The format rules this relies on:
 - Objects declared first are drawn on top.
 - Ids are indices in stream order.
 - Eased segments are baked into linear keyframes.
+- View models come before artboards. A data-bound value is a bindable property followed by a `DataBindContext` whose `sourcePathIds` is varuint `[viewModelIndex, propertyIndex]`. A view-model blend state follows its bindable property.
 
 ## Contract used by the app
 
-| Artboard | State machine | Inputs |
+| Artboard | State machine | View model (data binding) |
 |---|---|---|
 | `Spinner` | `Spinner` | none |
 | `PageLoader` | `Loader` | none |
-| `Refresh` | `Refresh` | `pull` (number 0–100), `refreshing` (bool) |
+| `Refresh` | `Refresh` | `Refresh`: `pull` (number 0–100), `refreshing` (boolean) |
+
+The state machines use view model properties, not state machine inputs, which the runtime now reports as deprecated. Example with `@rive-app/canvas-lite`:
+
+```ts
+const r = new Rive({ src, canvas, artboard: "Refresh", stateMachine: "Refresh", autoBind: true });
+// After onLoad:
+const vm = r.viewModelInstance!;
+vm.number("pull")!.value = 60;
+vm.boolean("refreshing")!.value = true;
+```

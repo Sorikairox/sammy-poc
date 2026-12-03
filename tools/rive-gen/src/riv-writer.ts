@@ -6,7 +6,7 @@
 
 import { FIELD_TYPES } from "./keys.ts";
 
-export type PropValue = number | string | boolean;
+export type PropValue = number | string | boolean | Uint8Array;
 export interface RiveObject {
   typeKey: number;
   props: Array<[number, PropValue]>;
@@ -37,8 +37,8 @@ class ByteWriter {
     for (let i = 0; i < 4; i++) this.bytes.push(buf.getUint8(i));
   }
 
-  string(value: string): void {
-    const encoded = new TextEncoder().encode(value);
+  string(value: string | Uint8Array): void {
+    const encoded = typeof value === "string" ? new TextEncoder().encode(value) : value;
     this.varUint(encoded.length);
     for (const b of encoded) this.bytes.push(b);
   }
@@ -80,7 +80,7 @@ export function writeRiv(objects: RiveObject[]): Uint8Array {
           w.raw([value ? 1 : 0]);
           break;
         case "string":
-          w.string(String(value));
+          w.string(value instanceof Uint8Array ? value : String(value));
           break;
       }
     }
