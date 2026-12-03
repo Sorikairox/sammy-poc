@@ -1,46 +1,49 @@
 # Current plan: coffee-brewing animations
 
 ## Requirements
-- Same animations on **web** and **mobile** (iOS/Android), authored once.
-- Reflect real order progress: animation state follows the preparation status (`received → grinding → brewing → ready`).
-- Smooth, small payloads, runs at 60 fps on mid-range phones.
-- Driven from TypeScript, testable without rendering.
+- Runs in the PWA on desktop and mobile browsers (incl. iOS Safari), smooth on mid-range phones.
+- Reflects real order progress: animation state follows the preparation status (`received → grinding → brewing → ready`).
+- Small payload, cacheable by the service worker.
+- Driven from TypeScript; the status → animation mapping is testable without rendering.
 
 ## Options considered
 
-| Option | Author once? | Interactive / state-driven | Notes |
-|---|---|---|---|
-| **Rive** | Yes (Rive editor) | **Yes — built-in state machines** | Runtimes for web (`@rive-app/react-canvas`) and RN (`rive-react-native`). Tiny `.riv` files. |
-| Lottie / dotLottie | Yes (After Effects or LottieFiles) | Limited (segments, dotLottie state machines are newer) | Huge ecosystem, designers know it. `lottie-react` / `lottie-react-native`. |
-| Code (Framer Motion + Reanimated/Skia) | **No** — two implementations | Yes | Full control, but doubles the work and drifts between platforms. |
-| CSS / SVG only | No (web only) | Partial | Fine for micro-interactions, not for mobile parity. |
+| Option | Designer-friendly | State-driven | Payload | Notes |
+|---|---|---|---|---|
+| **Rive** | Yes (Rive editor) | **Yes — built-in state machines** | WASM runtime (a few hundred KB, cached) + tiny `.riv` files | `@rive-app/react-canvas`. Best for rich, reactive scenes. |
+| Lottie / dotLottie | Yes (After Effects, LottieFiles) | Limited (segments; dotLottie state machines are newer) | Player + JSON (JSON can get large) | Huge library of ready-made coffee animations. |
+| SVG + CSS / Motion (Framer Motion) | No (developer-built) | Yes, in React state | Smallest | Full control, accessible, but every scene is hand-coded. |
 
-## Recommendation: Rive + a shared state package
+## Recommendation: Rive for brewing scenes, Motion for UI
 
 1. **Author in Rive** one file per scene, e.g. `brew.riv`, with a state machine `Brew` and inputs:
    - `step` (number: 0 received, 1 grinding, 2 brewing, 3 ready)
    - `drink` (number: espresso / latte / filter… changes cup & liquid color)
-   - `tap` (trigger: small reaction when user taps the cup)
-2. **`packages/brew-animations`** (pure TS, no UI):
-   - ships the `.riv` assets
-   - exports `BrewStep`, `mapPrepStatusToStep(status)`, input names as constants, and the asset reference
-   - unit-tested with Vitest
-3. **Thin platform wrappers** with an identical props API `<BrewAnimation status="brewing" drink="latte" />`:
-   - web: `apps/web/components/BrewAnimation.tsx` using `useRive` + `useStateMachineInput`
-   - mobile: `apps/mobile/components/BrewAnimation.tsx` using `rive-react-native` ref + `setInputState`
-4. **Data flow:** API prep status → `mapPrepStatusToStep` → state machine input. The Rive state machine handles transitions/loops, so the UI never hard-codes timings.
-5. **Fallbacks:** respect reduced-motion settings (`prefers-reduced-motion` / `AccessibilityInfo.isReduceMotionEnabled`) by showing a static frame + text status.
+   - `tap` (trigger: small reaction when the user taps the cup)
+   These input names are the contract between design and code.
+2. **`apps/web/features/brew-animation/`**:
+   - `brew-steps.ts` — `BrewStep`, input name constants, `mapPrepStatusToStep(status)`; unit-tested with Vitest
+   - `BrewAnimation.tsx` — `<BrewAnimation status="brewing" drink="latte" />` using `useRive` + `useStateMachineInput`
+3. **Data flow:** API prep status → `mapPrepStatusToStep` → state machine input. Rive handles transitions and loops, so components never hard-code timings.
+4. **Performance:**
+   - lazy-load the Rive runtime (dynamic import) only on screens that show a scene
+   - precache `.riv` files and the WASM in the service worker
+   - pause when the tab is hidden (`visibilitychange`) or the canvas is off-screen
+5. **Accessibility:** respect `prefers-reduced-motion` with a static frame, and always show a text status next to the animation (`aria-live` for status changes).
 
-Use plain code animations (Framer Motion / Reanimated) only for UI micro-interactions (buttons, sheets), not for the brewing scenes.
+Use Motion (Framer Motion) or CSS transitions for UI micro-interactions (buttons, add-to-cart, sheets), not for brewing scenes.
+
+If the Rive runtime size turns out too heavy for the first load, fall back to hand-built SVG + Motion for the order tracking scene; the `BrewAnimation` props API stays the same.
 
 ## Steps
-- [ ] Set up monorepo skeleton (pnpm + Turborepo) with `packages/brew-animations`
+- [ ] Set up monorepo skeleton (pnpm + Turborepo) with `apps/web` (Next.js PWA)
 - [ ] Prototype a placeholder `brew.riv` (free Rive editor) with the `Brew` state machine and inputs above
 - [ ] Implement `mapPrepStatusToStep` + tests
-- [ ] Web wrapper + demo page cycling through steps
-- [ ] Mobile wrapper (Expo dev build — Rive needs native code, not Expo Go) + demo screen
-- [ ] Reduced-motion fallback on both
-- [ ] Hand off to designer for final art, keeping input names stable as the contract
+- [ ] `BrewAnimation` component + demo page cycling through steps
+- [ ] Lazy loading, service worker precache, pause when hidden
+- [ ] Reduced-motion fallback and text status
+- [ ] Check on iOS Safari and Android Chrome, installed and in-browser
+- [ ] Hand off to designer for final art, keeping input names stable
 
 ## Open questions
 - Who designs the final art (in-house vs. freelance Rive animator)?
