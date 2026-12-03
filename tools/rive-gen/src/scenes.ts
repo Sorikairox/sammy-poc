@@ -98,28 +98,17 @@ export function pageLoader(viewModels: ViewModels): ArtboardBuilder {
   ab.add("Rectangle", cupShape, outline);
   ab.stroke(outline, palette.espresso, 6);
 
-  // Coffee level: rectangle anchored at the bottom (originY = 1).
-  const liquid = ab.add("Shape", { name: "Coffee", x: cupX, y: cupBottom - 2 }, ab.root);
-  const liquidRect = ab.add(
-    "Rectangle",
-    {
-      width: 106,
-      height: 0,
-      originY: 1,
-      linkCornerRadius: false,
-      cornerRadiusTL: 2,
-      cornerRadiusTR: 2,
-      cornerRadiusBL: 36,
-      cornerRadiusBR: 36,
-    },
-    liquid,
-  );
+  // Coffee level: a plain rectangle anchored at the bottom (originY = 1),
+  // clipped to the cup's shape so it can never spill past the outline.
+  const liquid = ab.add("Shape", { name: "Coffee", x: cupX, y: cupBottom }, ab.root);
+  const liquidRect = ab.add("Rectangle", { width: 120, height: 0, originY: 1 }, liquid);
   ab.fill(liquid, palette.coffee);
 
   // Cup body
   const cup = ab.add("Shape", { name: "Cup", x: cupX, y: 135 }, ab.root);
   ab.add("Rectangle", cupShape, cup);
   ab.fill(cup, palette.foam);
+  ab.add("ClippingShape", { sourceId: cup.index, fillRule: 0, isVisible: true }, liquid);
 
   // Handle (behind the cup)
   const handle = ab.add("Shape", { name: "Handle", x: cupX + 56, y: 132 }, ab.root);
