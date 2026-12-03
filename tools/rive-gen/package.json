@@ -1,0 +1,14 @@
+{
+  "name": "rive-gen",
+  "private": true,
+  "type": "module",
+  "description": "Generates placeholder Rive (.riv) animations from TypeScript",
+  "scripts": {
+    "build": "node --experimental-strip-types src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}

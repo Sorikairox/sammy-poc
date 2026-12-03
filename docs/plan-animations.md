@@ -10,7 +10,7 @@
 
 | Option | Designer-friendly | State-driven | Payload | Notes |
 |---|---|---|---|---|
-| **Rive** | Yes (Rive editor) | **Yes — built-in state machines** | WASM runtime (a few hundred KB, cached) + tiny `.riv` files | `@rive-app/react-canvas`. Best for rich, reactive scenes. |
+| **Rive** | Yes (Rive editor) | **Yes — built-in state machines** | WASM runtime (`@rive-app/canvas`: ~2.2 MB uncompressed, cached) + tiny `.riv` files | `@rive-app/react-canvas`. Best for rich, reactive scenes. |
 | Lottie / dotLottie | Yes (After Effects, LottieFiles) | Limited (segments; dotLottie state machines are newer) | Player + JSON (JSON can get large) | Huge library of ready-made coffee animations. |
 | SVG + CSS / Motion (Framer Motion) | No (developer-built) | Yes, in React state | Smallest | Full control, accessible, but every scene is hand-coded. |
 
@@ -34,6 +34,18 @@
 Use Motion (Framer Motion) or CSS transitions for UI micro-interactions (buttons, add-to-cart, sheets), not for brewing scenes.
 
 If the Rive runtime size turns out too heavy for the first load, fall back to hand-built SVG + Motion for the order tracking scene; the `BrewAnimation` props API stays the same.
+
+## Done: placeholder loaders
+`assets/animations/coffee-loaders.riv` (8.7 KB) holds three artboards, generated from TypeScript by `tools/rive-gen` (see its README for the contract):
+- `Spinner`: inline loader, loops
+- `PageLoader`: cup filling with steam, loops
+- `Refresh`: pull-to-refresh, inputs `pull` (0–100) and `refreshing` (bool)
+
+These are placeholders, and they were checked with `@rive-app/canvas` 2.50.0. Final art should come from the Rive editor and keep the same names.
+
+Notes from the prototype:
+- The runtime warns that state machine *inputs* are deprecated in favor of **data binding** (view models). Inputs still work. Plan to move the contract to view model properties once final art is made in the editor.
+- Try `@rive-app/canvas-lite` (no text/audio support) to cut runtime size.
 
 ## Steps
 - [ ] Set up monorepo skeleton (pnpm + Turborepo) with `apps/web` (Next.js PWA)
