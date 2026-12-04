@@ -123,7 +123,7 @@ function DrinkRow({ drink, onAdded }: { drink: Drink; onAdded: () => void }) {
         <h3>{drink.name}</h3>
         <p>{drink.description}</p>
         <p className="drink-meta">
-          {formatPrice(drink.priceCents)} · ready in ~{drink.prepMinutes} min
+          {formatPrice(drink.priceYen)} · ready in ~{drink.prepMinutes} min
         </p>
       </div>
       <button

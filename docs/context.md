@@ -36,7 +36,7 @@ Tooling suggestion: pnpm workspaces + Turborepo.
 - Node 20+, PostgreSQL, Redis (event bus / cache in production).
 
 ## Status
-- `apps/web`: Next.js 16 (static export) home page showcasing the Rive loaders in context, with a sample menu (`src/menu.ts`) standing in for the Medusa API:
+- `apps/web`: Next.js 16 (static export) home page showcasing the Rive loaders in context, with a sample menu (`src/menu.ts`) standing in for the Medusa API (prices in Japanese yen, JPY):
   - page loader while the menu loads
   - spinner in the Add buttons
   - pull-to-refresh on touch devices, plus a Refresh link
