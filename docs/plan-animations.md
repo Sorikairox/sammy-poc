@@ -44,6 +44,9 @@ If the Rive runtime size turns out too heavy for the first load, fall back to ha
 
 These are placeholders, and they were checked with `@rive-app/canvas-lite` 2.50.0 and the data binding API (`autoBind: true`, `viewModelInstance.number("pull")`). Final art should come from the Rive editor and keep the same names.
 
+## Done: showcase page
+`apps/web` uses the loaders through `@rive-app/react-canvas-lite`. The wasm and `.riv` are copied into `public/rive` at build time (`scripts/copy-assets.ts`) and served by the site, not by a CDN. Components live in `apps/web/src/rive/`: `LoopAnimation` (Spinner, PageLoader) and `PullToRefresh`.
+
 ## Steps
 - [ ] Set up monorepo skeleton (pnpm + Turborepo) with `apps/web` (Next.js PWA)
 - [ ] Prototype a placeholder `brew.riv` (free Rive editor) with the `Brew` state machine and inputs above

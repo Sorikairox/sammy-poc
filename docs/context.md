@@ -36,4 +36,9 @@ Tooling suggestion: pnpm workspaces + Turborepo.
 - Node 20+, PostgreSQL, Redis (event bus / cache in production).
 
 ## Status
-Repository just created. No code yet. Current focus: see `plan-animations.md`.
+- `apps/web`: Next.js 16 (static export) home page showcasing the Rive loaders in context, with a sample menu (`src/menu.ts`) standing in for the Medusa API:
+  - page loader while the menu loads
+  - spinner in the Add buttons
+  - pull-to-refresh on touch devices, plus a Refresh link
+- Hosting: Netlify, configured in `netlify.toml` (base `apps/web`, publish `out`, Node 22).
+- No Medusa backend yet. Current focus: see `plan-animations.md`.

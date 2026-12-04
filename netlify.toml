@@ -1,0 +1,13 @@
+# Netlify builds the web app (static export) from apps/web.
+[build]
+  base = "apps/web"
+  command = "npm run build"
+  publish = "out"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/rive/rive.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
