@@ -84,17 +84,17 @@ describe("Shops (e2e)", () => {
     await get(KUMO, "/auth/me", cookie).expect(401);
   });
 
-  it("charges the menu price and takes 5% of the profit", async () => {
+  it("charges the menu price and takes 5% of the margin after tax", async () => {
     const { cookie } = await signUp();
     const placed = await post(KUMO, "/orders", await order(KUMO, "flat-white"), cookie).expect(201);
     expect(placed.body).toMatchObject({ status: "placed", currency: "JPY", total: 1240 });
 
-    // 2 x (620 - 160) = 920 profit. 5% of the sales price would have been 62.
+    // 1240 holds 92 of tax at 8%. 1148 - 2 x 160 = 828 margin.
     const entries = await app.get(CommissionLedger).list("tenant_kumo");
-    expect(entries.find((entry) => entry.orderId === placed.body.id)).toMatchObject({ profit: 920, amount: 46 });
+    expect(entries.find((entry) => entry.orderId === placed.body.id)).toMatchObject({ tax: 92, profit: 828, amount: 41 });
     expect(app.get<InMemoryPaymentGateway>(PaymentGateway).charges.at(-1)).toMatchObject({
       amount: 1240,
-      platformFee: 46,
+      platformFee: 41,
     });
   });
 

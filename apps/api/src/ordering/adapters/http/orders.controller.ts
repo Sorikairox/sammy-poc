@@ -6,6 +6,7 @@ import {
   type PlaceOrderRequest,
   placeOrderSchema,
 } from "@sammy/contracts";
+import type { Buyer } from "../../../identity/domain/buyer.js";
 import { Clock } from "../../../shared/clock.port.js";
 import { CurrentTenant } from "../../../tenancy/adapters/http/current-tenant.decorator.js";
 import type { Tenant } from "../../../tenancy/domain/tenant.js";
@@ -44,12 +45,12 @@ export class OrdersController {
   @Post("orders")
   async place(
     @CurrentTenant() tenant: Tenant,
-    @CurrentUser("id") buyerId: string,
+    @CurrentUser() buyer: Buyer,
     @Body({ schema: placeOrderSchema }) body: PlaceOrderRequest,
   ): Promise<OrderResponse> {
     const { requestId, pickupAt, lines } = body;
     return toResponse(
-      await this.placeOrder.execute({ tenant, buyerId, requestId, pickupAt: new Date(pickupAt), lines }),
+      await this.placeOrder.execute({ tenant, buyer, requestId, pickupAt: new Date(pickupAt), lines }),
     );
   }
 

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { calculateCommission } from "@sammy/commission";
 import type { MenuCatalog } from "../../catalog/application/menu-catalog.port.js";
 import type { CommissionLedger } from "../../commission/application/commission-ledger.port.js";
-import { calculateCommission } from "../../commission/domain/commission.js";
+import type { Buyer } from "../../identity/domain/buyer.js";
 import type { Clock } from "../../shared/clock.port.js";
 import { DomainError } from "../../shared/domain-error.js";
 import type { Tenant } from "../../tenancy/domain/tenant.js";
@@ -12,7 +13,7 @@ import type { PaymentGateway } from "./payment-gateway.port.js";
 
 export interface PlaceOrderCommand {
   tenant: Tenant;
-  buyerId: string;
+  buyer: Buyer;
   requestId: string;
   pickupAt: Date;
   lines: { itemId: string; quantity: number }[];
@@ -27,10 +28,23 @@ export class PlaceOrder {
     private readonly clock: Clock,
   ) {}
 
-  async execute({ tenant, buyerId, requestId, pickupAt, lines: wanted }: PlaceOrderCommand): Promise<Order> {
-    const existing = await this.orders.findByRequest(tenant.id, buyerId, requestId);
-    if (existing) return existing;
+  async execute(command: PlaceOrderCommand): Promise<Order> {
+    const { tenant, buyer, requestId } = command;
+    const order = (await this.orders.findByRequest(tenant.id, buyer.id, requestId)) ?? (await this.place(command));
 
+    // Also for an order that was already there: the first attempt may have stopped
+    // right before this. Recording twice changes nothing.
+    await this.ledger.record({
+      ...calculateCommission(order.lines),
+      tenantId: tenant.id,
+      orderId: order.id,
+      currency: order.currency,
+      recordedAt: this.clock.now(),
+    });
+    return order;
+  }
+
+  private async place({ tenant, buyer, requestId, pickupAt, lines: wanted }: PlaceOrderCommand): Promise<Order> {
     const now = this.clock.now();
     if (!pickupSlots(tenant, now).some((slot) => slot.getTime() === pickupAt.getTime())) {
       throw new DomainError("invalid", "This pickup time is no longer available");
@@ -38,20 +52,20 @@ export class PlaceOrder {
 
     const lines = priceLines(await this.catalog.list(tenant.id), wanted);
     const total = totalOf(lines);
-    const commission = calculateCommission(lines);
 
     await this.payments.charge({
       tenantId: tenant.id,
       currency: tenant.currency,
       amount: total,
-      platformFee: commission.amount,
-      idempotencyKey: `${tenant.id}:${buyerId}:${requestId}`,
+      platformFee: calculateCommission(lines).amount,
+      idempotencyKey: `${tenant.id}:${buyer.id}:${requestId}`,
     });
 
-    const order = await this.orders.saveOnce({
+    return this.orders.saveOnce({
       id: randomUUID(),
       tenantId: tenant.id,
-      buyerId,
+      buyerId: buyer.id,
+      buyerName: buyer.name,
       requestId,
       status: "placed",
       currency: tenant.currency,
@@ -60,13 +74,5 @@ export class PlaceOrder {
       placedAt: now,
       pickupAt,
     });
-    await this.ledger.record({
-      ...commission,
-      tenantId: tenant.id,
-      orderId: order.id,
-      currency: tenant.currency,
-      recordedAt: now,
-    });
-    return order;
   }
 }

@@ -1,4 +1,4 @@
-import type { Commission } from "../domain/commission.js";
+import type { Commission } from "@sammy/commission";
 
 export interface CommissionEntry extends Commission {
   tenantId: string;

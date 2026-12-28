@@ -12,6 +12,7 @@ const STATUS: Record<OrderStatus, string> = {
   preparing: "We're making it now",
   ready: "It's ready at the counter",
   collected: "Collected. Enjoy!",
+  cancelled: "The shop cancelled this order",
 };
 
 export function OrderPage() {

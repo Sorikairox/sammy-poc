@@ -1,9 +1,12 @@
+import { isValidCommissionRate, MINIMUM_COMMISSION_RATE_BPS } from "@sammy/commission";
+import { DomainError } from "../../shared/domain-error.js";
+
 export interface MenuItem {
   id: string;
   name: string;
   description: string;
   category: string;
-  /** What the buyer pays, in minor units. */
+  /** What the buyer pays, tax included, in minor units. */
   price: number;
   /**
    * What the item costs the shop, in minor units. Required: without it there is
@@ -11,4 +14,15 @@ export interface MenuItem {
    * shop on its full sales price.
    */
   cost: number;
+  /** Basis points. */
+  taxRateBps: number;
+  /** Our part of the margin on this item, in basis points. The shop chooses it. */
+  commissionRateBps: number;
+}
+
+export function createMenuItem(item: MenuItem): MenuItem {
+  if (!isValidCommissionRate(item.commissionRateBps)) {
+    throw new DomainError("invalid", `The commission must be at least ${MINIMUM_COMMISSION_RATE_BPS / 100}%`);
+  }
+  return item;
 }

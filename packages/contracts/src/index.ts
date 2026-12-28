@@ -81,7 +81,7 @@ export const placeOrderSchema = z.object({
 });
 export type PlaceOrderRequest = z.infer<typeof placeOrderSchema>;
 
-export type OrderStatus = "placed" | "preparing" | "ready" | "collected";
+export type OrderStatus = "placed" | "preparing" | "ready" | "collected" | "cancelled";
 
 export interface OrderResponse {
   id: string;

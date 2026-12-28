@@ -7,12 +7,12 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "pnpm build:contracts && pnpm --parallel --filter @sammy/api --filter @sammy/storefront dev",
+    "dev": "pnpm build:packages && pnpm --parallel --filter @sammy/api --filter @sammy/storefront dev",
     "build": "pnpm -r build",
-    "build:contracts": "pnpm --filter @sammy/contracts build",
-    "typecheck": "pnpm build:contracts && pnpm -r --parallel typecheck && tsc -p scripts",
+    "build:packages": "pnpm --filter './packages/*' build",
+    "typecheck": "pnpm build:packages && pnpm -r --parallel typecheck && tsc -p scripts",
     "lint": "oxlint",
-    "test": "pnpm build:contracts && pnpm -r --parallel test",
+    "test": "pnpm build:packages && pnpm -r --parallel test",
     "tenant": "node scripts/tenant.ts"
   },
   "devDependencies": {
