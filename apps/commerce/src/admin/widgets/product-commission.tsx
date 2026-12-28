@@ -1,6 +1,6 @@
 import {
-  calculateEarnings,
-  type CardFee,
+  calculateCommission,
+  CARD_FEE_RATE_BPS,
   isValidCommissionRate,
   MINIMUM_COMMISSION_RATE_BPS,
   SUGGESTED_COMMISSION_RATE_BPS,
@@ -12,7 +12,7 @@ import { Badge, Button, Container, Heading, Input, Label, Text, toast } from "@m
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { sdk } from "../lib/client"
-import { cardFeeNote, EarningsBreakdown, formatRate, toInput } from "../lib/earnings"
+import { EarningsBreakdown, formatRate, toInput } from "../lib/earnings"
 
 type Variant = {
   id: string
@@ -25,24 +25,24 @@ type Variant = {
 
 type CommissionResponse = {
   currency: string
-  card_fee: CardFee | null
   rate_bps: number | null
   variants: Variant[]
 }
 
 const NOT_ON_MENU: Record<string, string> = {
-  price: "Add a price",
-  tax: "Set your tax rate in Settings, Tax Regions",
-  cost: "Add its cost",
-  commission: "Save the commission",
-  unpublished: "Publish the product",
-  "sold-out": "Sold out",
+  price: "価格を設定してください",
+  tax: "設定の税地域で税率を設定してください",
+  cost: "原価を入力してください",
+  commission: "手数料を保存してください",
+  unpublished: "商品を公開してください",
+  "sold-out": "売り切れ",
 }
 
-/** `null` for anything that isn't a plain, positive number. */
+/** `null` for anything that isn't a plain, positive number. Accepts "1,200" and full-width "１２００". */
 const parse = (value: string) => {
-  const number = Number(value.trim().replace(",", "."))
-  return value.trim() && Number.isFinite(number) && number >= 0 ? number : null
+  const plain = value.normalize("NFKC").replace(/,/g, "").trim()
+  const number = Number(plain)
+  return plain && Number.isFinite(number) && number >= 0 ? number : null
 }
 
 const CommissionForm = ({
@@ -52,7 +52,7 @@ const CommissionForm = ({
   productId: string
   data: CommissionResponse
 }) => {
-  const { currency, variants, card_fee: cardFee } = data
+  const { currency, variants } = data
   const queryClient = useQueryClient()
   const [rate, setRate] = useState(
     String((data.rate_bps ?? SUGGESTED_COMMISSION_RATE_BPS) / 100)
@@ -83,7 +83,7 @@ const CommissionForm = ({
       }),
     onSuccess: (saved) => {
       queryClient.setQueryData(["product-commission", productId], saved)
-      toast.success("Cost and commission saved")
+      toast.success("原価と手数料を保存しました")
     },
     onError: (error) => toast.error(error.message),
   })
@@ -98,7 +98,7 @@ const CommissionForm = ({
     >
       <div className="flex flex-col gap-y-2 px-6 py-4">
         <Label size="small" weight="plus" htmlFor="commission-rate">
-          Platform commission, % of your margin
+          プラットフォーム手数料（粗利からカード決済手数料を引いた額に対する%）
         </Label>
         <Input
           id="commission-rate"
@@ -116,8 +116,8 @@ const CommissionForm = ({
           className={isRateValid ? "text-ui-fg-subtle" : "text-ui-fg-error"}
         >
           {isRateValid || (rateNumber !== null && rateNumber > 100)
-            ? `We suggest ${formatRate(SUGGESTED_COMMISSION_RATE_BPS)}. You can change it, down to ${formatRate(MINIMUM_COMMISSION_RATE_BPS)}.`
-            : `The commission must be at least ${formatRate(MINIMUM_COMMISSION_RATE_BPS)}.`}
+            ? `おすすめは${formatRate(SUGGESTED_COMMISSION_RATE_BPS)}です。${formatRate(MINIMUM_COMMISSION_RATE_BPS)}以上で自由に変更できます。`
+            : `手数料は${formatRate(MINIMUM_COMMISSION_RATE_BPS)}以上にしてください。`}
         </Text>
       </div>
 
@@ -128,7 +128,7 @@ const CommissionForm = ({
           <div key={id} className="grid gap-6 px-6 py-4 md:grid-cols-2">
             <div className="flex flex-col gap-y-2">
               <Label size="small" weight="plus" htmlFor={`cost-${id}`}>
-                {variants.length > 1 ? `${title}: what it costs you` : "What it costs you"} ({currency})
+                {variants.length > 1 ? `${title}の原価` : "原価"}（{currency === "JPY" ? "円" : currency}）
               </Label>
               <Input
                 id={`cost-${id}`}
@@ -140,11 +140,11 @@ const CommissionForm = ({
               <div>
                 {variant.not_on_menu ? (
                   <Badge size="2xsmall" color="orange">
-                    Not on your menu: {NOT_ON_MENU[variant.not_on_menu]}
+                    メニューに非表示：{NOT_ON_MENU[variant.not_on_menu]}
                   </Badge>
                 ) : (
                   <Badge size="2xsmall" color="green">
-                    On your menu
+                    メニューに表示中
                   </Badge>
                 )}
               </div>
@@ -152,23 +152,21 @@ const CommissionForm = ({
             {price !== null && taxRateBps !== null && cost !== null && isRateValid ? (
               <EarningsBreakdown
                 currency={currency}
-                commissionLabel={`Platform commission (${formatRate(rateBps)})`}
-                earnings={calculateEarnings(
-                  [
-                    {
-                      quantity: 1,
-                      unitPrice: price,
-                      unitCost: cost,
-                      taxRateBps,
-                      commissionRateBps: rateBps,
-                    },
-                  ],
-                  cardFee
-                )}
+                commissionLabel={`プラットフォーム手数料（${formatRate(rateBps)}）`}
+                commission={calculateCommission([
+                  {
+                    quantity: 1,
+                    unitPrice: price,
+                    unitCost: cost,
+                    taxRateBps,
+                    cardFeeRateBps: CARD_FEE_RATE_BPS,
+                    commissionRateBps: rateBps,
+                  },
+                ])}
               />
             ) : (
               <Text size="small" leading="compact" className="text-ui-fg-subtle">
-                Fill in the price, tax rate, cost and commission to see what is left for you.
+                価格、税率、原価、手数料を入力すると、お店に残る金額が表示されます。
               </Text>
             )}
           </div>
@@ -177,7 +175,8 @@ const CommissionForm = ({
 
       <div className="flex items-center justify-between gap-x-4 px-6 py-4">
         <Text size="small" leading="compact" className="text-ui-fg-subtle">
-          For one item sold on its own. {cardFeeNote(cardFee, currency)}
+          1点だけ販売した場合の金額です。カード決済手数料は、Stripeの国内カードの標準料率（
+          {formatRate(CARD_FEE_RATE_BPS)}）による目安です。
         </Text>
         <Button
           size="small"
@@ -185,7 +184,7 @@ const CommissionForm = ({
           disabled={!isRateValid || !isComplete}
           isLoading={save.isPending}
         >
-          Save
+          保存
         </Button>
       </div>
     </form>
@@ -202,7 +201,7 @@ const ProductCommissionWidget = ({ data: product }: DetailWidgetProps<AdminProdu
   return (
     <Container className="divide-y p-0">
       <div className="px-6 py-4">
-        <Heading level="h2">Cost and commission</Heading>
+        <Heading level="h2">原価と手数料</Heading>
       </div>
       {data?.variants.length ? (
         // Starts over when variants are added or removed.
@@ -214,7 +213,7 @@ const ProductCommissionWidget = ({ data: product }: DetailWidgetProps<AdminProdu
       ) : (
         <div className="px-6 py-4">
           <Text size="small" leading="compact" className="text-ui-fg-subtle">
-            {isPending ? "Loading" : (error?.message ?? "Add a variant first.")}
+            {isPending ? "読み込み中" : (error?.message ?? "先にバリエーションを追加してください。")}
           </Text>
         </div>
       )}

@@ -18,12 +18,22 @@ export function isValidCommissionRate(rateBps: number): boolean {
   return Number.isInteger(rateBps) && rateBps >= MINIMUM_COMMISSION_RATE_BPS && rateBps <= 10_000;
 }
 
+/**
+ * Stripe's standard fee for a card issued in Japan: 3.6% of the full price, tax
+ * included. From https://stripe.com/jp/payments/pricing, December 2026.
+ *
+ * An estimate, and it has to be one: our commission is part of the charge, before
+ * Stripe tells us its real fee. Foreign cards and PayPay cost more.
+ */
+export const CARD_FEE_RATE_BPS = 360;
+
 export interface Sale {
   quantity: number;
   /** What the buyer pays, tax included. */
   unitPrice: number;
   unitCost: number;
   taxRateBps: number;
+  cardFeeRateBps: number;
   commissionRateBps: number;
 }
 
@@ -34,78 +44,51 @@ export interface Commission {
   cost: number;
   /** The margin: revenue without tax, minus cost. Negative when sold at a loss. */
   profit: number;
+  cardFee: number;
   /** What the platform takes. */
   amount: number;
 }
 
 /**
- * Each product pays its own rate on its own margin after tax. A product sold at
- * a loss pays nothing, and doesn't lower what the others pay: its rate is the
- * shop's choice, so a high one could otherwise cancel the whole commission.
+ * Each product pays its own rate on what its margin after tax leaves once the
+ * card fee is paid. When that is nothing it pays nothing, and doesn't lower what
+ * the others pay: its rate is the shop's choice, so a high one could otherwise
+ * cancel the whole commission.
  */
 export function calculateCommission(sales: Sale[]): Commission {
   const total = { revenue: 0, tax: 0, cost: 0, profit: 0 };
-  let share = 0;
-  for (const { quantity, unitPrice, unitCost, taxRateBps, commissionRateBps } of sales) {
-    const revenue = unitPrice * quantity;
-    const tax = revenue - Math.round((revenue * 10_000) / (10_000 + taxRateBps));
-    const cost = unitCost * quantity;
+  // In basis points of a minor unit, to round each of them only once.
+  let cardFee = 0;
+  let amount = 0;
+  for (const sale of sales) {
+    const revenue = sale.unitPrice * sale.quantity;
+    const tax = revenue - Math.round((revenue * 10_000) / (10_000 + sale.taxRateBps));
+    const cost = sale.unitCost * sale.quantity;
     const profit = revenue - tax - cost;
+    const fee = revenue * sale.cardFeeRateBps;
     total.revenue += revenue;
     total.tax += tax;
     total.cost += cost;
     total.profit += profit;
-    share += Math.max(0, profit) * commissionRateBps;
+    cardFee += fee;
+    amount += (Math.max(0, profit * 10_000 - fee) * sale.commissionRateBps) / 10_000;
   }
-  return { ...total, amount: Math.round(share / 10_000) };
+  return { ...total, cardFee: Math.round(cardFee / 10_000), amount: Math.round(amount / 10_000) };
 }
 
-// ---------------------------------------------------------------- Card fees
-
-export interface CardFee {
-  rateBps: number;
-  /** Per payment, so an order of three items pays it once. */
-  fixed: number;
-}
-
-/**
- * Stripe's standard fee for a domestic card, by the shop's country. An estimate:
- * foreign cards and currency conversion cost more, negotiated rates less.
- *
- * From https://stripe.com/pricing and https://stripe.com/en-jp/pricing, read in
- * December 2026. Check the page before adding a country.
- */
-const STRIPE_CARD_FEES: Record<string, CardFee> = {
-  JP: { rateBps: 360, fixed: 0 },
-  US: { rateBps: 290, fixed: 30 },
-};
-
-/** `null` for a country we have no figures for. Say so rather than show a zero. */
-export function stripeCardFee(country: string): CardFee | null {
-  return STRIPE_CARD_FEES[country.toUpperCase()] ?? null;
-}
-
-export interface Earnings extends Commission {
-  cardFee: number | null;
-  /** The shop's margin after our commission and, when known, the card fee. */
-  left: number;
-}
-
-/** What one payment for these sales leaves the shop. Card fees apply to the full price, tax included. */
-export function calculateEarnings(sales: Sale[], fee: CardFee | null): Earnings {
-  const commission = calculateCommission(sales);
-  const cardFee = fee && Math.round((commission.revenue * fee.rateBps) / 10_000) + fee.fixed;
-  return { ...commission, cardFee, left: commission.profit - commission.amount - (cardFee ?? 0) };
+/** What the shop keeps: its margin after the card fee and our commission. */
+export function leftForShop({ profit, cardFee, amount }: Commission): number {
+  return profit - cardFee - amount;
 }
 
 // ---------------------------------------------------------------- Money
 
-/** 2 for USD, 0 for JPY. */
+/** 0 for JPY, 2 for most others. */
 export function minorUnitDigits(currency: string): number {
   return new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
 }
 
-/** Medusa stores 4.75; everything else here works with 475. */
+/** Medusa stores decimals: 4.75 where everything else here works with 475. The same number in yen. */
 export function toMinorUnits(amount: number, currency: string): number {
   return Math.round(amount * 10 ** minorUnitDigits(currency));
 }

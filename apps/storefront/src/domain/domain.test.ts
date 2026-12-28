@@ -1,5 +1,5 @@
 import { changeQuantity, countOf, emptyBasket, quantityOf, totalOf } from "./basket";
-import { formatMoney, formatTime } from "./format";
+import { formatDay, formatMoney, formatTime } from "./format";
 
 const item = (id: string, price: number) => ({ id, price, name: id, description: "", category: "" });
 const latte = item("latte", 620);
@@ -27,11 +27,12 @@ describe("basket", () => {
 
 describe("format", () => {
   it("knows that yen has no minor unit", () => {
-    expect(formatMoney(650, "JPY", "en-US")).toBe("¥650");
-    expect(formatMoney(650, "USD", "en-US")).toBe("$6.50");
+    expect(formatMoney(1650, "JPY")).toBe("¥1,650");
+    expect(formatMoney(650, "EUR")).toBe("€6.50");
   });
 
   it("shows times on the shop's clock", () => {
-    expect(formatTime("2026-06-10T01:15:00Z", "Asia/Tokyo", "en-GB")).toBe("10:15");
+    expect(formatTime("2026-06-10T01:15:00Z", "Asia/Tokyo")).toBe("10:15");
+    expect(formatDay("2026-06-09T15:30:00Z", "Asia/Tokyo")).toBe("6月10日(水)");
   });
 });

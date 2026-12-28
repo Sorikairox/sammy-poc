@@ -13,7 +13,7 @@ export class BuyerAccounts {
   async signUp(name: string, email: string, password: string): Promise<Buyer> {
     const buyer = { id: randomUUID(), name, email: normalizeEmail(email) };
     if (!(await this.buyers.create(buyer, await this.passwords.hash(password)))) {
-      throw new DomainError("conflict", "An account with this email already exists");
+      throw new DomainError("conflict", "このメールアドレスはすでに登録されています");
     }
     return buyer;
   }
@@ -22,7 +22,7 @@ export class BuyerAccounts {
     const found = await this.buyers.findCredentials(normalizeEmail(email));
     // Check the password before looking at `found`: see PasswordHashing.verify().
     const valid = await this.passwords.verify(password, found?.passwordHash);
-    if (!valid || !found) throw new DomainError("unauthorized", "Wrong email or password");
+    if (!valid || !found) throw new DomainError("unauthorized", "メールアドレスまたはパスワードが正しくありません");
     return found.buyer;
   }
 }

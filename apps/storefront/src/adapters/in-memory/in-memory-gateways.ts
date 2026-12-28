@@ -31,7 +31,7 @@ export function createInMemoryGateways(hostname: string, now = () => new Date())
   let signedIn: BuyerResponse | null = null;
 
   const requireBuyer = () => {
-    if (!signedIn) throw new GatewayError("Sign in to continue");
+    if (!signedIn) throw new GatewayError("ログインしてください");
     return signedIn.id;
   };
 
@@ -48,7 +48,7 @@ export function createInMemoryGateways(hostname: string, now = () => new Date())
       current: async () => signedIn,
       signUp: async ({ name, email, password }) => {
         const key = email.toLowerCase();
-        if (accounts.has(key)) throw new GatewayError("An account with this email already exists");
+        if (accounts.has(key)) throw new GatewayError("このメールアドレスはすでに登録されています");
         const buyer = { id: crypto.randomUUID(), name, email: key };
         accounts.set(key, { buyer, password });
         signedIn = buyer;
@@ -56,7 +56,7 @@ export function createInMemoryGateways(hostname: string, now = () => new Date())
       },
       signIn: async ({ email, password }) => {
         const account = accounts.get(email.toLowerCase());
-        if (account?.password !== password) throw new GatewayError("Wrong email or password");
+        if (account?.password !== password) throw new GatewayError("メールアドレスまたはパスワードが正しくありません");
         signedIn = account.buyer;
         return account.buyer;
       },
@@ -72,7 +72,7 @@ export function createInMemoryGateways(hostname: string, now = () => new Date())
         if (existing) return existing.order;
         const lines = wanted.map(({ itemId, quantity }) => {
           const item = demo.menu.find(({ id }) => id === itemId);
-          if (!item) throw new GatewayError("An item in your basket is no longer on the menu");
+          if (!item) throw new GatewayError("カートの商品が販売終了または売り切れになりました");
           return { itemId, name: item.name, quantity, unitPrice: item.price };
         });
         const order: OrderResponse = {

@@ -12,7 +12,7 @@ import { Clock } from "../src/shared/clock.port.js";
 
 const KUMO = "kumo.localhost";
 const LUMBRE = "lumbre.localhost";
-/** Wednesday, 10:00 in Tokyo. In Los Angeles it is Tuesday, 18:00. Both shops are open. */
+/** Wednesday, 10:00 in Tokyo. */
 const NOW = new Date("2026-06-10T01:00:00Z");
 
 describe("Shops (e2e)", () => {
@@ -51,8 +51,8 @@ describe("Shops (e2e)", () => {
   it("serves each subdomain its own shop, theme and menu", async () => {
     const kumo = await get(KUMO, "/shop").expect(200);
     const lumbre = await get(LUMBRE, "/shop").expect(200);
-    expect(kumo.body).toMatchObject({ name: "Kumo Coffee", currency: "JPY" });
-    expect(lumbre.body).toMatchObject({ name: "Taqueria Lumbre", currency: "USD" });
+    expect(kumo.body).toMatchObject({ name: "くも珈琲", currency: "JPY" });
+    expect(lumbre.body).toMatchObject({ name: "タケリア ルンブレ", currency: "JPY" });
     expect(kumo.body.theme).not.toEqual(lumbre.body.theme);
 
     const menu = await get(LUMBRE, "/menu").expect(200);
@@ -84,17 +84,18 @@ describe("Shops (e2e)", () => {
     await get(KUMO, "/auth/me", cookie).expect(401);
   });
 
-  it("charges the menu price and takes 5% of the margin after tax", async () => {
+  it("charges the menu price and takes 5% of the margin after tax and card fee", async () => {
     const { cookie } = await signUp();
     const placed = await post(KUMO, "/orders", await order(KUMO, "flat-white"), cookie).expect(201);
     expect(placed.body).toMatchObject({ status: "placed", currency: "JPY", total: 1240 });
 
     // 1240 holds 92 of tax at 8%. 1148 - 2 x 160 = 828 margin.
+    // Minus 44.64 of card fee at 3.6%: 5% of 783.36.
     const entries = await app.get(CommissionLedger).list("tenant_kumo");
-    expect(entries.find((entry) => entry.orderId === placed.body.id)).toMatchObject({ tax: 92, profit: 828, amount: 41 });
+    expect(entries.find((entry) => entry.orderId === placed.body.id)).toMatchObject({ tax: 92, profit: 828, cardFee: 45, amount: 39 });
     expect(app.get<InMemoryPaymentGateway>(PaymentGateway).charges.at(-1)).toMatchObject({
       amount: 1240,
-      platformFee: 41,
+      platformFee: 39,
     });
   });
 

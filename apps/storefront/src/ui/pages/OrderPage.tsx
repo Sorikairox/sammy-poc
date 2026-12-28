@@ -8,11 +8,11 @@ import { OrderLines } from "../OrderLines";
 import { PageLayout } from "../PageLayout";
 
 const STATUS: Record<OrderStatus, string> = {
-  placed: "We have your order",
-  preparing: "We're making it now",
-  ready: "It's ready at the counter",
-  collected: "Collected. Enjoy!",
-  cancelled: "The shop cancelled this order",
+  placed: "ご注文を受け付けました",
+  preparing: "ただいまお作りしています",
+  ready: "ご用意ができました",
+  collected: "お受け取り済みです",
+  cancelled: "この注文はキャンセルされました",
 };
 
 export function OrderPage() {
@@ -21,22 +21,22 @@ export function OrderPage() {
   const gateways = useGateways();
   const { data: order, isPending } = useQuery({ queryKey: ["orders", id], queryFn: () => gateways.orders.get(id) });
 
-  if (isPending) return <PageLoader label="Loading your order" />;
+  if (isPending) return <PageLoader label="注文を読み込んでいます" />;
   if (!order) {
     return (
-      <PageLayout title="We can't find this order">
+      <PageLayout title="注文が見つかりません">
         <Link className="link" to="/orders">
-          See your orders
+          注文履歴を見る
         </Link>
       </PageLayout>
     );
   }
   return (
     <PageLayout title={STATUS[order.status]}>
-      <p className="text-muted">Pick up at</p>
+      <p className="text-muted">受け取り時間</p>
       <p className="text-6xl font-extrabold tracking-tight tabular-nums">{formatTime(order.pickupAt, shop.timeZone)}</p>
       <p className="mt-2 mb-12">
-        {formatDay(order.pickupAt, shop.timeZone)}, {shop.pickupAddress}
+        {formatDay(order.pickupAt, shop.timeZone)}　{shop.pickupAddress}
       </p>
       <OrderLines
         lines={order.lines.map((line) => ({

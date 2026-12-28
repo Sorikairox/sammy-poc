@@ -48,9 +48,9 @@ it("signs out, which answers without a body", async () => {
 });
 
 it("passes on messages written for buyers", async () => {
-  apiAnswers(401, { statusCode: 401, message: "Wrong email or password", error: "unauthorized" });
+  apiAnswers(401, { statusCode: 401, message: "メールアドレスまたはパスワードが正しくありません", error: "unauthorized" });
   await expect(gateways.account.signIn({ email: "a@b.co", password: "x" })).rejects.toEqual(
-    new GatewayError("Wrong email or password"),
+    new GatewayError("メールアドレスまたはパスワードが正しくありません"),
   );
 });
 
@@ -61,12 +61,12 @@ it("keeps technical messages from buyers", async () => {
   apiAnswers(403, { message: "Cross-origin request detected", error: "Forbidden", statusCode: 403 });
   await expect(signIn()).rejects.not.toBeInstanceOf(GatewayError);
   apiAnswers(429, { statusCode: 429, message: "ThrottlerException: Too Many Requests" });
-  await expect(signIn()).rejects.toThrow("Too many attempts");
+  await expect(signIn()).rejects.toThrow("試行回数が多すぎます");
 });
 
 it("asks to sign in when the session ended before ordering", async () => {
   apiAnswers(401, { message: "Unauthorized", statusCode: 401, errorCode: "missing_credentials" });
   await expect(gateways.orders.place({ requestId: "r", pickupAt: "", lines: [] })).rejects.toEqual(
-    new GatewayError("Sign in to continue"),
+    new GatewayError("ログインしてください"),
   );
 });

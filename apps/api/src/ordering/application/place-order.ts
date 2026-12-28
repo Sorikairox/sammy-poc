@@ -47,7 +47,7 @@ export class PlaceOrder {
   private async place({ tenant, buyer, requestId, pickupAt, lines: wanted }: PlaceOrderCommand): Promise<Order> {
     const now = this.clock.now();
     if (!pickupSlots(tenant, now).some((slot) => slot.getTime() === pickupAt.getTime())) {
-      throw new DomainError("invalid", "This pickup time is no longer available");
+      throw new DomainError("invalid", "この受け取り時間は選べなくなりました。別の時間をお選びください");
     }
 
     const lines = priceLines(await this.catalog.list(tenant.id), wanted);

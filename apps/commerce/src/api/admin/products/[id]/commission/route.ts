@@ -1,4 +1,3 @@
-import { stripeCardFee } from "@sammy/commission"
 import type {
   AuthenticatedMedusaRequest,
   MedusaResponse,
@@ -13,7 +12,6 @@ async function respond(req: AuthenticatedMedusaRequest<any>, res: MedusaResponse
   const variants = await getMenu(req.scope, shop, req.params.id)
   res.json({
     currency: shop.currency.toUpperCase(),
-    card_fee: stripeCardFee(shop.country),
     rate_bps: variants[0]?.commissionRateBps ?? null,
     variants: variants.map(({ id, title, price, cost, taxRateBps, notOnMenu }) => ({
       id,

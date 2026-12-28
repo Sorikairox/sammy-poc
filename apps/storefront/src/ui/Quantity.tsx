@@ -13,7 +13,7 @@ export function Quantity({ item }: { item: MenuItemResponse }) {
     <div className="flex items-center">
       {quantity > 0 && (
         <>
-          <button type="button" className={round} aria-label={`Remove one ${item.name}`} onClick={() => change(item, -1)}>
+          <button type="button" className={round} aria-label={`${item.name}を1つ減らす`} onClick={() => change(item, -1)}>
             <Sign />
           </button>
           <span key={quantity} className="bump w-7 text-center font-bold tabular-nums">
@@ -22,7 +22,7 @@ export function Quantity({ item }: { item: MenuItemResponse }) {
         </>
       )}
       <AddToCartButton
-        label={`Add ${item.name}`}
+        label={`${item.name}を追加`}
         className={`${round} bg-primary text-on-primary`}
         onPress={() => change(item, 1)}
       >

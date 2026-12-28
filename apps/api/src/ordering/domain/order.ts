@@ -1,4 +1,4 @@
-import type { Sale } from "@sammy/commission";
+import { CARD_FEE_RATE_BPS, type Sale } from "@sammy/commission";
 import type { MenuItem } from "../../catalog/domain/menu-item.js";
 import { DomainError } from "../../shared/domain-error.js";
 
@@ -28,7 +28,7 @@ export interface Order {
 export function priceLines(menu: MenuItem[], wanted: { itemId: string; quantity: number }[]): OrderLine[] {
   return wanted.map(({ itemId, quantity }) => {
     const item = menu.find(({ id }) => id === itemId);
-    if (!item) throw new DomainError("invalid", `"${itemId}" is not on the menu`);
+    if (!item) throw new DomainError("invalid", "カートの商品が販売終了または売り切れになりました");
     return {
       itemId,
       name: item.name,
@@ -36,6 +36,7 @@ export function priceLines(menu: MenuItem[], wanted: { itemId: string; quantity:
       unitPrice: item.price,
       unitCost: item.cost,
       taxRateBps: item.taxRateBps,
+      cardFeeRateBps: CARD_FEE_RATE_BPS,
       commissionRateBps: item.commissionRateBps,
     };
   });

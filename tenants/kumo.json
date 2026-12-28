@@ -1,12 +1,13 @@
 {
   "slug": "kumo",
-  "name": "Kumo Coffee",
+  "name": "くも珈琲",
   "currency": "JPY",
   "country": "JP",
   "taxRate": 8,
-  "tagline": "Slow coffee for quick mornings",
+  "standardTaxRate": 10,
+  "tagline": "忙しい朝に、ゆっくり淹れた一杯を。",
   "timeZone": "Asia/Tokyo",
-  "pickupAddress": "2-14-6 Kiyosumi, Koto City, Tokyo",
+  "pickupAddress": "東京都江東区清澄2-14-6",
   "openingWeek": [
     {
       "opens": "07:30",
@@ -58,46 +59,54 @@
   },
   "sampleMenu": [
     {
-      "name": "Hand drip",
-      "description": "Single origin, poured to order",
-      "category": "Coffee",
+      "name": "ハンドドリップ",
+      "description": "シングルオリジンを一杯ずつ抽出",
+      "category": "コーヒー",
       "price": 650,
       "cost": 140
     },
     {
-      "name": "Flat white",
-      "description": "Double shot, silky whole milk",
-      "category": "Coffee",
+      "name": "フラットホワイト",
+      "description": "ダブルショットとなめらかなミルク",
+      "category": "コーヒー",
       "price": 620,
       "cost": 160
     },
     {
-      "name": "Cold brew",
-      "description": "Steeped for 18 hours, over ice",
-      "category": "Coffee",
+      "name": "水出しコーヒー",
+      "description": "18時間かけてじっくり抽出",
+      "category": "コーヒー",
       "price": 580,
       "cost": 110
     },
     {
-      "name": "Hojicha latte",
-      "description": "Roasted green tea and oat milk",
-      "category": "Tea",
+      "name": "ほうじ茶ラテ",
+      "description": "香ばしいほうじ茶とオーツミルク",
+      "category": "お茶",
       "price": 680,
       "cost": 190
     },
     {
-      "name": "Egg sando",
-      "description": "Soft milk bread, jammy egg",
-      "category": "Kitchen",
+      "name": "たまごサンド",
+      "description": "ふんわり食パンと半熟たまご",
+      "category": "フード",
       "price": 780,
       "cost": 290
     },
     {
-      "name": "Yuzu pound cake",
-      "description": "Thick slice, sharp glaze",
-      "category": "Kitchen",
+      "name": "柚子パウンドケーキ",
+      "description": "厚切り、柚子のアイシング",
+      "category": "フード",
       "price": 480,
       "cost": 150
+    },
+    {
+      "name": "くも珈琲マグカップ",
+      "description": "波佐見焼、300ml",
+      "category": "グッズ",
+      "price": 2200,
+      "cost": 900,
+      "standardTax": true
     }
   ]
 }

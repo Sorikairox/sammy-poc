@@ -66,7 +66,7 @@ export class OrdersController {
     @Param("id") id: string,
   ): Promise<OrderResponse> {
     const order = await this.orders.findById(tenant.id, buyerId, id);
-    if (!order) throw new NotFoundException("Order not found");
+    if (!order) throw new NotFoundException("注文が見つかりません");
     return toResponse(order);
   }
 }

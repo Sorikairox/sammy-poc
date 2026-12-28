@@ -6,11 +6,11 @@ export const demoTenants = [
   createTenant({
     id: "tenant_kumo",
     slug: "kumo",
-    name: "Kumo Coffee",
-    tagline: "Slow coffee for quick mornings",
+    name: "くも珈琲",
+    tagline: "忙しい朝に、ゆっくり淹れた一杯を。",
     currency: "JPY",
     timeZone: "Asia/Tokyo",
-    pickupAddress: "2-14-6 Kiyosumi, Koto City, Tokyo",
+    pickupAddress: "東京都江東区清澄2-14-6",
     openingWeek: every({ opens: "07:30", closes: "18:00" }),
     preparationMinutes: 10,
     theme: {
@@ -29,11 +29,11 @@ export const demoTenants = [
   createTenant({
     id: "tenant_lumbre",
     slug: "lumbre",
-    name: "Taqueria Lumbre",
-    tagline: "Straight off the coals",
-    currency: "USD",
-    timeZone: "America/Los_Angeles",
-    pickupAddress: "418 Alameda Street, Los Angeles",
+    name: "タケリア ルンブレ",
+    tagline: "炭火から、そのまま手元へ。",
+    currency: "JPY",
+    timeZone: "Asia/Tokyo",
+    pickupAddress: "東京都世田谷区北沢2-21-4",
     openingWeek: [
       { opens: "11:00", closes: "21:00" },
       null,

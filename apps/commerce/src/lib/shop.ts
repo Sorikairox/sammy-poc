@@ -1,6 +1,9 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 
+/** The product type shop owners give to what isn't food or a soft drink, to tax it at the standard rate. */
+export const STANDARD_TAX_TYPE = "標準税率（酒類・雑貨など）"
+
 export type Shop = {
   regionId: string
   /** Lower case, as Medusa stores it. */

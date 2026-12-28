@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 
-/** Integer amount in the currency's smallest unit: 650 is ¥650 in JPY, $6.50 in USD. */
+/** Integer amount in the currency's smallest unit: 650 is ¥650, since yen has none smaller. */
 export type MinorUnits = number;
 
 // ---------------------------------------------------------------- Shop

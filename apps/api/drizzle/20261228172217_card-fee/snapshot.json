@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "55d7fcd6-5617-422e-bfe5-66120b8d0567",
+  "prevIds": [
+    "ce04e364-4d41-4ea3-9f7b-6439075aecd3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "platform",
+        "commission_entry",
+        "card_fee"
+      ],
+      "writes": [
+        "s|col|platform.commission_entry.card_fee",
+        "n|col|platform.commission_entry.card_fee",
+        "e|col|platform.commission_entry.card_fee"
+      ],
+      "reads": [
+        "n|tbl|platform.commission_entry",
+        "n|sch|platform"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "platform",
+        "table": "commission_entry",
+        "name": "card_fee",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

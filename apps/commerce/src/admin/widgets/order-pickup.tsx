@@ -1,4 +1,4 @@
-import type { Earnings } from "@sammy/commission"
+import type { Commission } from "@sammy/commission"
 import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import type { AdminOrder, DetailWidgetProps } from "@medusajs/framework/types"
 import { Container, Heading, Text } from "@medusajs/ui"
@@ -10,7 +10,7 @@ type PickupResponse = {
   buyer_name: string
   pickup_at: string
   currency: string
-  earnings: Earnings
+  commission: Commission
 }
 
 const OrderPickupWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
@@ -23,13 +23,13 @@ const OrderPickupWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   return (
     <Container className="divide-y p-0">
       <div className="px-6 py-4">
-        <Heading level="h2">Pickup</Heading>
+        <Heading level="h2">店頭受け取り</Heading>
       </div>
       <div className="flex flex-col gap-y-2 px-6 py-4">
         {data ? (
           <>
             <Text size="small" leading="compact" weight="plus">
-              {new Intl.DateTimeFormat(undefined, {
+              {new Intl.DateTimeFormat("ja-JP", {
                 weekday: "short",
                 day: "numeric",
                 month: "short",
@@ -39,18 +39,18 @@ const OrderPickupWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
               }).format(new Date(data.pickup_at))}
             </Text>
             <Text size="small" leading="compact" className="text-ui-fg-subtle">
-              For {data.buyer_name}
+              {data.buyer_name} 様
             </Text>
           </>
         ) : (
           <Text size="small" leading="compact" className="text-ui-fg-subtle">
-            {isPending ? "Loading" : "This order wasn't placed for pickup."}
+            {isPending ? "読み込み中" : "店頭受け取りの注文ではありません。"}
           </Text>
         )}
       </div>
       {data && (
         <div className="px-6 py-4">
-          <EarningsBreakdown currency={data.currency} earnings={data.earnings} />
+          <EarningsBreakdown currency={data.currency} commission={data.commission} />
         </div>
       )}
     </Container>

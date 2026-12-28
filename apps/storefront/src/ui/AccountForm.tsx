@@ -30,16 +30,16 @@ export function AccountForm() {
     >
       {isNew && (
         <label className="grid gap-1">
-          Name for the order
+          お名前（受け取りの際にお呼びします）
           <input className="field" name="name" autoComplete="name" required maxLength={100} />
         </label>
       )}
       <label className="grid gap-1">
-        Email
+        メールアドレス
         <input className="field" name="email" type="email" autoComplete="email" required />
       </label>
       <label className="grid gap-1">
-        {isNew ? "Password (at least 10 characters)" : "Password"}
+        {isNew ? "パスワード（10文字以上）" : "パスワード"}
         <input
           className="field"
           name="password"
@@ -56,7 +56,7 @@ export function AccountForm() {
       )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <button className="button" disabled={submit.isPending}>
-          {submit.isPending ? <Loader label="One moment" size="size-9" /> : isNew ? "Create account" : "Sign in"}
+          {submit.isPending ? <Loader label="少々お待ちください" size="size-9" /> : isNew ? "アカウントを作成" : "ログイン"}
         </button>
         <button
           type="button"
@@ -66,7 +66,7 @@ export function AccountForm() {
             setIsNew(!isNew);
           }}
         >
-          {isNew ? "I already have an account" : "Create an account"}
+          {isNew ? "アカウントをお持ちの方" : "はじめての方"}
         </button>
       </div>
     </form>

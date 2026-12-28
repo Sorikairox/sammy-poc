@@ -22,7 +22,20 @@ const slug = required("TENANT_SLUG")
 // Read by src/api/platform. Checked here so that an instance never starts without it.
 required("PLATFORM_TOKEN")
 
+/** Shop owners start in Japanese. Anyone can still pick another language in their profile. */
+const japaneseByDefault = {
+  name: "japanese-by-default",
+  transformIndexHtml: () => [
+    {
+      tag: "script",
+      injectTo: "head-prepend" as const,
+      children: `if (!localStorage.getItem("lng")) localStorage.setItem("lng", "ja")`,
+    },
+  ],
+}
+
 module.exports = defineConfig({
+  admin: { vite: () => ({ plugins: [japaneseByDefault] }) },
   modules: [{ resolve: "./src/modules/platform" }],
   projectConfig: {
     databaseUrl: required("DATABASE_URL"),

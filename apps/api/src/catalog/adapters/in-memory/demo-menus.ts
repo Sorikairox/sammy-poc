@@ -1,23 +1,25 @@
 import type { MenuItem } from "../../domain/menu-item.js";
 
-/** Takeaway food in Japan. */
-const tokyo = { taxRateBps: 800, commissionRateBps: 500 };
-const losAngeles = { taxRateBps: 975, commissionRateBps: 500 };
+/** Food and soft drinks to take away. */
+const reducedTax = { taxRateBps: 800, commissionRateBps: 500 };
+/** Everything else, alcohol included. */
+const standardTax = { taxRateBps: 1000, commissionRateBps: 500 };
 
 export const demoMenus: Record<string, MenuItem[]> = {
   tenant_kumo: [
-    { id: "hand-drip", name: "Hand drip", description: "Single origin, poured to order", category: "Coffee", price: 650, cost: 140, ...tokyo },
-    { id: "flat-white", name: "Flat white", description: "Double shot, silky whole milk", category: "Coffee", price: 620, cost: 160, ...tokyo },
-    { id: "cold-brew", name: "Cold brew", description: "Steeped for 18 hours, over ice", category: "Coffee", price: 580, cost: 110, ...tokyo },
-    { id: "hojicha-latte", name: "Hojicha latte", description: "Roasted green tea and oat milk", category: "Tea", price: 680, cost: 190, ...tokyo },
-    { id: "egg-sando", name: "Egg sando", description: "Soft milk bread, jammy egg", category: "Kitchen", price: 780, cost: 290, ...tokyo },
-    { id: "yuzu-cake", name: "Yuzu pound cake", description: "Thick slice, sharp glaze", category: "Kitchen", price: 480, cost: 150, ...tokyo },
+    { id: "hand-drip", name: "ハンドドリップ", description: "シングルオリジンを一杯ずつ抽出", category: "コーヒー", price: 650, cost: 140, ...reducedTax },
+    { id: "flat-white", name: "フラットホワイト", description: "ダブルショットとなめらかなミルク", category: "コーヒー", price: 620, cost: 160, ...reducedTax },
+    { id: "cold-brew", name: "水出しコーヒー", description: "18時間かけてじっくり抽出", category: "コーヒー", price: 580, cost: 110, ...reducedTax },
+    { id: "hojicha-latte", name: "ほうじ茶ラテ", description: "香ばしいほうじ茶とオーツミルク", category: "お茶", price: 680, cost: 190, ...reducedTax },
+    { id: "egg-sando", name: "たまごサンド", description: "ふんわり食パンと半熟たまご", category: "フード", price: 780, cost: 290, ...reducedTax },
+    { id: "yuzu-cake", name: "柚子パウンドケーキ", description: "厚切り、柚子のアイシング", category: "フード", price: 480, cost: 150, ...reducedTax },
+    { id: "mug", name: "くも珈琲マグカップ", description: "波佐見焼、300ml", category: "グッズ", price: 2200, cost: 900, ...standardTax },
   ],
   tenant_lumbre: [
-    { id: "al-pastor", name: "Al pastor", description: "Charred pineapple, salsa roja", category: "Tacos", price: 475, cost: 165, ...losAngeles },
-    { id: "carne-asada", name: "Carne asada", description: "Mesquite skirt steak, onion, cilantro", category: "Tacos", price: 550, cost: 230, ...losAngeles },
-    { id: "rajas", name: "Rajas con crema", description: "Blistered poblano, sweet corn", category: "Tacos", price: 425, cost: 120, ...losAngeles },
-    { id: "elote", name: "Elote", description: "Grilled corn, cotija, lime", category: "Sides", price: 600, cost: 175, ...losAngeles },
-    { id: "horchata", name: "Horchata", description: "Rice, cinnamon, a little vanilla", category: "Drinks", price: 450, cost: 70, ...losAngeles },
+    { id: "al-pastor", name: "アルパストール", description: "炭火焼きの豚肉、パイナップル、赤いサルサ", category: "タコス", price: 480, cost: 165, ...reducedTax },
+    { id: "carne-asada", name: "カルネアサダ", description: "牛ハラミの炭火焼き、玉ねぎ、パクチー", category: "タコス", price: 560, cost: 230, ...reducedTax },
+    { id: "rajas", name: "ラハス・コン・クレマ", description: "焼いた青唐辛子とコーンのクリーム和え", category: "タコス", price: 430, cost: 120, ...reducedTax },
+    { id: "elote", name: "エローテ", description: "焼きとうもろこし、チーズ、ライム", category: "サイド", price: 600, cost: 175, ...reducedTax },
+    { id: "horchata", name: "オルチャータ", description: "お米とシナモンの甘いドリンク", category: "ドリンク", price: 450, cost: 70, ...reducedTax },
   ],
 };

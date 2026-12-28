@@ -5,15 +5,18 @@ import {
 } from "@medusajs/framework/utils"
 import {
   createApiKeysWorkflow,
+  createProductTypesWorkflow,
   createRegionsWorkflow,
   createSalesChannelsWorkflow,
   createShippingOptionsWorkflow,
   createStockLocationsWorkflow,
   createStoresWorkflow,
+  createTaxRatesWorkflow,
   createTaxRegionsWorkflow,
   linkSalesChannelsToApiKeyWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
 } from "@medusajs/medusa/core-flows"
+import { STANDARD_TAX_TYPE } from "../lib/shop"
 
 function required(name: string): string {
   const value = process.env[name]
@@ -38,7 +41,9 @@ export default async function setupPickupShop({
   const currency = required("TENANT_CURRENCY").toLowerCase()
   const country = required("TENANT_COUNTRY").toLowerCase()
 
+  // Takeaway food has a reduced rate in Japan. Alcohol and goods don't.
   const taxRate = Number(required("TENANT_TAX_RATE"))
+  const standardTaxRate = process.env.TENANT_STANDARD_TAX_RATE
 
   const link = container.resolve(ContainerRegistrationKeys.LINK)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -47,7 +52,7 @@ export default async function setupPickupShop({
   const {
     result: [salesChannel],
   } = await createSalesChannelsWorkflow(container).run({
-    input: { salesChannelsData: [{ name: "Online pickup" }] },
+    input: { salesChannelsData: [{ name: "オンライン注文" }] },
   })
 
   const {
@@ -94,15 +99,36 @@ export default async function setupPickupShop({
       ],
     },
   })
-  await createTaxRegionsWorkflow(container).run({
+  const {
+    result: [taxRegion],
+  } = await createTaxRegionsWorkflow(container).run({
     input: [
       {
         country_code: country,
         provider_id: "tp_system",
-        default_tax_rate: { name: "Sales tax", code: "default", rate: taxRate },
+        default_tax_rate: { name: "軽減税率", code: "default", rate: taxRate },
       },
     ],
   })
+
+  if (standardTaxRate) {
+    const {
+      result: [standard],
+    } = await createProductTypesWorkflow(container).run({
+      input: { product_types: [{ value: STANDARD_TAX_TYPE }] },
+    })
+    await createTaxRatesWorkflow(container).run({
+      input: [
+        {
+          tax_region_id: taxRegion.id,
+          name: "標準税率",
+          code: "standard",
+          rate: Number(standardTaxRate),
+          rules: [{ reference: "product_type", reference_id: standard.id }],
+        },
+      ],
+    })
+  }
 
   const {
     result: [shop],
@@ -115,10 +141,10 @@ export default async function setupPickupShop({
   })
 
   const pickup = await fulfillment.createFulfillmentSets({
-    name: `${name} pickup`,
+    name: `${name} 店頭受け取り`,
     type: "pickup",
     service_zones: [
-      { name: "Shop", geo_zones: [{ type: "country", country_code: country }] },
+      { name: "店舗", geo_zones: [{ type: "country", country_code: country }] },
     ],
   })
   await link.create({
@@ -135,14 +161,14 @@ export default async function setupPickupShop({
   await createShippingOptionsWorkflow(container).run({
     input: [
       {
-        name: "Pick up in store",
+        name: "店頭受け取り",
         price_type: "flat",
         provider_id: "manual_manual",
         service_zone_id: pickup.service_zones[0].id,
         shipping_profile_id: profiles[0].id,
         type: {
-          label: "Pickup",
-          description: "Collect your order at the counter.",
+          label: "店頭受け取り",
+          description: "カウンターで商品をお受け取りください。",
           code: "pickup",
         },
         prices: [{ currency_code: currency, amount: 0 }],

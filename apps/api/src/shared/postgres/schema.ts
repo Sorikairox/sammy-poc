@@ -65,6 +65,8 @@ export const commissionEntries = platform.table(
     tax: money("tax"),
     cost: money("cost"),
     profit: money("profit"),
+    /** Entries from before we deducted it have none. */
+    cardFee: money("card_fee").default(0),
     amount: money("amount"),
     recordedAt: instant("recorded_at").notNull(),
   },

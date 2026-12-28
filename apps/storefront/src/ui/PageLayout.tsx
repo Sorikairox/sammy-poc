@@ -13,7 +13,7 @@ export function PageLayout({ title, children }: { title: ReactNode; children: Re
         </Link>
       </header>
       <main className="enter">
-        <h1 className="mt-10 mb-8 text-4xl font-bold tracking-tight text-balance">{title}</h1>
+        <h1 className="mt-10 mb-8 text-3xl leading-snug font-bold text-balance">{title}</h1>
         {children}
       </main>
     </div>

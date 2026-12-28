@@ -21,7 +21,7 @@ export function OrderLines({ lines, total, currency }: Props) {
         ))}
       </ul>
       <p className="flex justify-between py-4 text-lg font-bold">
-        <span>Total</span>
+        <span>合計（税込）</span>
         <span className="tabular-nums">{formatMoney(total, currency)}</span>
       </p>
     </>

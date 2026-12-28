@@ -1,19 +1,19 @@
 import {
-  type CardFee,
-  type Earnings,
+  type Commission,
   fromMinorUnits,
+  leftForShop,
   minorUnitDigits,
 } from "@sammy/commission"
 import { Text } from "@medusajs/ui"
 
 export const formatMoney = (amount: number, currency: string) =>
-  new Intl.NumberFormat(undefined, { style: "currency", currency }).format(
-    fromMinorUnits(amount, currency)
-  )
+  new Intl.NumberFormat("ja-JP", { style: "currency", currency })
+    .format(fromMinorUnits(amount, currency))
+    .replace("￥", "¥")
 
 export const formatRate = (rateBps: number) => `${rateBps / 100}%`
 
-/** "4.75" for 475 in USD: what the shop owner types. */
+/** What the shop owner types: "480" in yen. */
 export const toInput = (amount: number, currency: string) =>
   fromMinorUnits(amount, currency).toFixed(minorUnitDigits(currency))
 
@@ -43,39 +43,24 @@ const Row = ({
 
 /** From what the buyer pays to what is left for the shop. */
 export const EarningsBreakdown = ({
-  earnings,
+  commission,
   currency,
-  commissionLabel = "Platform commission",
+  commissionLabel = "プラットフォーム手数料",
 }: {
-  earnings: Earnings
+  commission: Commission
   currency: string
   commissionLabel?: string
 }) => {
   const money = (amount: number) => formatMoney(amount, currency)
   return (
     <div className="flex flex-col gap-y-2">
-      <Row label="Buyer pays" value={money(earnings.revenue)} />
-      <Row label="Sales tax" value={money(-earnings.tax)} />
-      <Row label="Your cost" value={money(-earnings.cost)} />
-      <Row label="Margin" value={money(earnings.profit)} />
-      <Row label={commissionLabel} value={money(-earnings.amount)} />
-      {earnings.cardFee === null ? (
-        <Row label="Card fee (Stripe)" value="Not known for your country" />
-      ) : (
-        <Row label="Card fee (Stripe, estimate)" value={money(-earnings.cardFee)} />
-      )}
-      <Row
-        label={earnings.cardFee === null ? "Left for you, before card fees" : "Left for you"}
-        value={money(earnings.left)}
-        isTotal
-      />
+      <Row label="販売価格（税込）" value={money(commission.revenue)} />
+      <Row label="消費税" value={money(-commission.tax)} />
+      <Row label="原価" value={money(-commission.cost)} />
+      <Row label="粗利（税抜）" value={money(commission.profit)} />
+      <Row label="カード決済手数料（目安）" value={money(-commission.cardFee)} />
+      <Row label={commissionLabel} value={money(-commission.amount)} />
+      <Row label="お店に残る金額" value={money(leftForShop(commission))} isTotal />
     </div>
   )
 }
-
-export const cardFeeNote = (fee: CardFee | null, currency: string) =>
-  fee
-    ? `Stripe's standard fee for a domestic card: ${formatRate(fee.rateBps)}${
-        fee.fixed ? ` + ${formatMoney(fee.fixed, currency)} per order` : ""
-      }. Foreign cards cost more.`
-    : null

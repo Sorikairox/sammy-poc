@@ -1,12 +1,13 @@
 {
   "slug": "lumbre",
-  "name": "Taqueria Lumbre",
-  "currency": "USD",
-  "country": "US",
-  "taxRate": 9.75,
-  "tagline": "Straight off the coals",
-  "timeZone": "America/Los_Angeles",
-  "pickupAddress": "418 Alameda Street, Los Angeles",
+  "name": "タケリア ルンブレ",
+  "currency": "JPY",
+  "country": "JP",
+  "taxRate": 8,
+  "standardTaxRate": 10,
+  "tagline": "炭火から、そのまま手元へ。",
+  "timeZone": "Asia/Tokyo",
+  "pickupAddress": "東京都世田谷区北沢2-21-4",
   "openingWeek": [
     {
       "opens": "11:00",
@@ -55,39 +56,39 @@
   },
   "sampleMenu": [
     {
-      "name": "Al pastor",
-      "description": "Charred pineapple, salsa roja",
-      "category": "Tacos",
-      "price": 4.75,
-      "cost": 1.65
+      "name": "アルパストール",
+      "description": "炭火焼きの豚肉、パイナップル、赤いサルサ",
+      "category": "タコス",
+      "price": 480,
+      "cost": 165
     },
     {
-      "name": "Carne asada",
-      "description": "Mesquite skirt steak, onion, cilantro",
-      "category": "Tacos",
-      "price": 5.5,
-      "cost": 2.3
+      "name": "カルネアサダ",
+      "description": "牛ハラミの炭火焼き、玉ねぎ、パクチー",
+      "category": "タコス",
+      "price": 560,
+      "cost": 230
     },
     {
-      "name": "Rajas con crema",
-      "description": "Blistered poblano, sweet corn",
-      "category": "Tacos",
-      "price": 4.25,
-      "cost": 1.2
+      "name": "ラハス・コン・クレマ",
+      "description": "焼いた青唐辛子とコーンのクリーム和え",
+      "category": "タコス",
+      "price": 430,
+      "cost": 120
     },
     {
-      "name": "Elote",
-      "description": "Grilled corn, cotija, lime",
-      "category": "Sides",
-      "price": 6,
-      "cost": 1.75
+      "name": "エローテ",
+      "description": "焼きとうもろこし、チーズ、ライム",
+      "category": "サイド",
+      "price": 600,
+      "cost": 175
     },
     {
-      "name": "Horchata",
-      "description": "Rice, cinnamon, a little vanilla",
-      "category": "Drinks",
-      "price": 4.5,
-      "cost": 0.7
+      "name": "オルチャータ",
+      "description": "お米とシナモンの甘いドリンク",
+      "category": "ドリンク",
+      "price": 450,
+      "cost": 70
     }
   ]
 }

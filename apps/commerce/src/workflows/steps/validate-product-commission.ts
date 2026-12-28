@@ -12,7 +12,7 @@ export const validateProductCommissionStep = createStep(
     if (!isValidCommissionRate(input.rate_bps)) {
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
-        `The commission must be between ${MINIMUM_COMMISSION_RATE_BPS / 100}% and 100%`
+        `手数料は${MINIMUM_COMMISSION_RATE_BPS / 100}%以上100%以下にしてください`
       )
     }
     const query = container.resolve(ContainerRegistrationKeys.QUERY)

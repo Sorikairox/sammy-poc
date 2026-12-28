@@ -18,7 +18,7 @@ async function errorFrom(response: Response): Promise<Error> {
   if (typeof body.message === "string" && BUYER_ERRORS.includes(String(body.error))) {
     return new GatewayError(body.message);
   }
-  if (response.status === 429) return new GatewayError("Too many attempts. Wait a minute, then try again.");
+  if (response.status === 429) return new GatewayError("試行回数が多すぎます。1分ほど待ってからもう一度お試しください。");
   return new HttpError(response.status, `The API answered ${response.status}`);
 }
 
@@ -67,7 +67,7 @@ export function createHttpGateways(): Gateways {
         try {
           return await (await post("/orders", request)).json();
         } catch (error) {
-          if (error instanceof HttpError && error.status === 401) throw new GatewayError("Sign in to continue");
+          if (error instanceof HttpError && error.status === 401) throw new GatewayError("ログインしてください");
           throw error;
         }
       },

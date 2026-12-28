@@ -23,24 +23,24 @@ export function MenuPage() {
         <div className="relative mx-auto max-w-3xl px-5 pt-3 pb-12">
           <nav className="flex justify-end">
             <Link className="link" to="/orders">
-              Your orders
+              注文履歴
             </Link>
           </nav>
-          <h1 className="enter mt-14 text-6xl leading-[0.92] font-extrabold tracking-tight text-balance sm:text-8xl">
+          <h1 className="enter mt-14 text-5xl leading-tight font-extrabold text-balance sm:text-7xl">
             {shop.name}
           </h1>
           <p className="enter mt-5 text-xl" style={{ "--order": 2 } as CSSProperties}>
             {shop.tagline}
           </p>
           <p className="enter text-muted mt-1" style={{ "--order": 3 } as CSSProperties}>
-            Pick up at {shop.pickupAddress}
+            受け取り場所：{shop.pickupAddress}
           </p>
         </div>
       </header>
 
       <main className="mx-auto max-w-3xl px-5 pb-36">
-        {isPending && <PageLoader label="Loading the menu" />}
-        {isError && <p role="alert">The menu didn't load. Reload the page to try again.</p>}
+        {isPending && <PageLoader label="メニューを読み込んでいます" />}
+        {isError && <p role="alert">メニューを読み込めませんでした。ページを再読み込みしてください。</p>}
         {[...categories].map(([category, group]) => (
           <section key={category} className="border-text grid border-t-2 pt-4 pb-10 sm:grid-cols-[10rem_1fr]">
             <h2 className="mb-2 text-xl font-bold">{category}</h2>
@@ -62,6 +62,7 @@ export function MenuPage() {
             </ul>
           </section>
         ))}
+        {items.length > 0 && <p className="text-muted">価格はすべて税込です。</p>}
       </main>
 
       <BasketBar />
@@ -77,11 +78,11 @@ function BasketBar() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
       <p className="sr-only" aria-live="polite">
-        {count > 0 && `${count} in your basket, ${formatMoney(totalOf(basket), currency)}`}
+        {count > 0 && `カートに${count}点、${formatMoney(totalOf(basket), currency)}`}
       </p>
       {count > 0 && (
         <Link className="button enter pointer-events-auto mx-auto flex min-h-14 max-w-3xl justify-between shadow-xl" to="/checkout">
-          <span>Choose a pickup time</span>
+          <span>受け取り時間を選ぶ</span>
           <span key={count} className="bump tabular-nums">
             {formatMoney(totalOf(basket), currency)}
           </span>

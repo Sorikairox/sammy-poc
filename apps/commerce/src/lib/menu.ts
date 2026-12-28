@@ -167,10 +167,10 @@ export async function getMenu(
         title: variant.title,
         name:
           product.variants.length > 1
-            ? `${product.title}, ${variant.title}`
+            ? `${product.title}（${variant.title}）`
             : product.title,
         description: product.description ?? "",
-        category: product.categories?.[0]?.name ?? "Menu",
+        category: product.categories?.[0]?.name ?? "メニュー",
         price,
         cost,
         taxRateBps,

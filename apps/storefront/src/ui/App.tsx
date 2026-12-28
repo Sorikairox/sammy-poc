@@ -15,18 +15,18 @@ export function App() {
 
   useLayoutEffect(() => {
     if (!shop) return;
-    document.title = `${shop.name}: order for pickup`;
+    document.title = `${shop.name}｜店頭受け取りの注文`;
     for (const [name, value] of Object.entries(themeVariables(shop.theme))) {
       document.documentElement.style.setProperty(name, value);
     }
   }, [shop]);
 
   if (isPending) return null;
-  if (isError) return <Notice title="We can't reach this shop">Check your connection and reload the page.</Notice>;
+  if (isError) return <Notice title="お店に接続できません">通信環境をご確認のうえ、ページを再読み込みしてください。</Notice>;
   if (!shop) {
     return (
-      <Notice title="There is no shop at this address">
-        Check the link you followed: every shop has its own address.
+      <Notice title="お店が見つかりません">
+        お店ごとにアドレスが異なります。リンクをもう一度ご確認ください。
         {import.meta.env.DEV && (
           <span className="mt-6 flex gap-6">
             {["kumo", "lumbre"].map((slug) => (
@@ -51,9 +51,9 @@ export function App() {
           <Route
             path="*"
             element={
-              <Notice title="This page doesn't exist">
+              <Notice title="ページが見つかりません">
                 <Link className="link" to="/">
-                  See the menu
+                  メニューを見る
                 </Link>
               </Notice>
             }

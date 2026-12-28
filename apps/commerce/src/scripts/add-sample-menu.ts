@@ -8,7 +8,7 @@ import {
   createProductCategoriesWorkflow,
   createProductsWorkflow,
 } from "@medusajs/medusa/core-flows"
-import { getShop } from "../lib/shop"
+import { getShop, STANDARD_TAX_TYPE } from "../lib/shop"
 import { setProductCommissionWorkflow } from "../workflows/set-product-commission"
 
 type SampleItem = {
@@ -17,6 +17,7 @@ type SampleItem = {
   category: string
   price: number
   cost: number
+  standardTax?: boolean
 }
 
 /** For trying a shop out: `pnpm tenant menu <slug>`. Does nothing once the shop has products. */
@@ -49,6 +50,12 @@ export default async function addSampleMenu({ container }: ExecArgs) {
     fields: ["id"],
   })
 
+  const { data: types } = await query.graph({
+    entity: "product_type",
+    fields: ["id"],
+    filters: { value: STANDARD_TAX_TYPE },
+  })
+
   for (const item of items) {
     const {
       result: [product],
@@ -59,16 +66,17 @@ export default async function addSampleMenu({ container }: ExecArgs) {
             title: item.name,
             description: item.description,
             status: "published",
+            type_id: item.standardTax ? types[0]?.id : undefined,
             shipping_profile_id: profiles[0].id,
             category_ids: categories
               .filter(({ name }) => name === item.category)
               .map(({ id }) => id),
             sales_channels: [{ id: shop.salesChannelId }],
-            options: [{ title: "Size", values: ["Regular"] }],
+            options: [{ title: "サイズ", values: ["レギュラー"] }],
             variants: [
               {
-                title: "Regular",
-                options: { Size: "Regular" },
+                title: "レギュラー",
+                options: { サイズ: "レギュラー" },
                 manage_inventory: false,
                 prices: [{ currency_code: shop.currency, amount: item.price }],
               },

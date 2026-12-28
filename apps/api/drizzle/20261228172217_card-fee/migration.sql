@@ -1,0 +1,1 @@
+ALTER TABLE "platform"."commission_entry" ADD COLUMN "card_fee" bigint DEFAULT 0 NOT NULL;

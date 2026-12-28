@@ -24,25 +24,25 @@ export function OrdersPage() {
     },
   });
 
-  if (buyer.isPending) return <PageLoader label="Loading your orders" />;
+  if (buyer.isPending) return <PageLoader label="注文履歴を読み込んでいます" />;
   if (!buyer.data) {
     return (
-      <PageLayout title="Sign in to see your orders">
+      <PageLayout title="注文履歴を見るにはログインしてください">
         <AccountForm />
       </PageLayout>
     );
   }
   return (
-    <PageLayout title="Your orders">
-      {orders.isPending && <PageLoader label="Loading your orders" />}
-      {orders.isError && <p role="alert">Your orders didn't load. Reload the page to try again.</p>}
-      {orders.data?.length === 0 && <p>You haven't ordered from {shop.name} yet.</p>}
+    <PageLayout title="注文履歴">
+      {orders.isPending && <PageLoader label="注文履歴を読み込んでいます" />}
+      {orders.isError && <p role="alert">注文履歴を読み込めませんでした。ページを再読み込みしてください。</p>}
+      {orders.data?.length === 0 && <p>{shop.name}でのご注文はまだありません。</p>}
       <ul>
         {orders.data?.map((order) => (
           <li key={order.id} className="border-line border-b">
             <Link className="flex min-h-16 items-center justify-between gap-4 py-3" to={`/orders/${order.id}`}>
               <span>
-                {formatDay(order.pickupAt, shop.timeZone)}, {formatTime(order.pickupAt, shop.timeZone)}
+                {formatDay(order.pickupAt, shop.timeZone)} {formatTime(order.pickupAt, shop.timeZone)}
               </span>
               <span className="tabular-nums">{formatMoney(order.total, order.currency)}</span>
             </Link>
@@ -50,9 +50,9 @@ export function OrdersPage() {
         ))}
       </ul>
       <p className="text-muted mt-10">
-        Signed in as {buyer.data.email}.{" "}
+        {buyer.data.email} でログイン中{" "}
         <button type="button" className="link" onClick={() => signOut.mutate()}>
-          Sign out
+          ログアウト
         </button>
       </p>
     </PageLayout>

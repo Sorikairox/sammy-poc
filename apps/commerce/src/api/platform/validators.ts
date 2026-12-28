@@ -19,6 +19,7 @@ export const PlaceOrderSchema = z.object({
         unitPrice: amount,
         unitCost: amount,
         taxRateBps: rate,
+        cardFeeRateBps: rate,
         commissionRateBps: rate,
       })
     )

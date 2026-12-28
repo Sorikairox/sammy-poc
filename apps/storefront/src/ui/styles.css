@@ -15,7 +15,7 @@
   --color-on-primary: var(--shop-on-primary);
   --color-accent: var(--shop-accent);
   --color-line: color-mix(in srgb, var(--shop-text) 16%, transparent);
-  --font-sans: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-sans: "Bricolage Grotesque Variable", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
 }
 
 @layer base {
@@ -34,6 +34,14 @@
 
   body {
     @apply bg-background text-text font-sans antialiased;
+    line-break: strict;
+  }
+
+  /* Japanese has no spaces to break lines at: keep words whole where they show most. */
+  h1,
+  h2,
+  h3 {
+    word-break: auto-phrase;
   }
 
   :focus-visible {

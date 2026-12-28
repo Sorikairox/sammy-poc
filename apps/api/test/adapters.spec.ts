@@ -82,6 +82,7 @@ describe.each(
       tax: 92,
       cost: 1500,
       profit: -352,
+      cardFee: 45,
       amount: 0,
       recordedAt: new Date("2026-06-10T01:00:00Z"),
     };

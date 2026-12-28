@@ -45,9 +45,9 @@ export function CheckoutPage() {
 
   if (basket.length === 0) {
     return (
-      <PageLayout title="Your basket is empty">
+      <PageLayout title="カートは空です">
         <Link className="button" to="/">
-          See the menu
+          メニューを見る
         </Link>
       </PageLayout>
     );
@@ -55,14 +55,14 @@ export function CheckoutPage() {
 
   const total = totalOf(basket);
   return (
-    <PageLayout title="When will you pick it up?">
-      {slots.isPending && <PageLoader label="Loading pickup times" />}
-      {slots.isError && <p role="alert">Pickup times didn't load. Reload the page to try again.</p>}
-      {slots.data?.length === 0 && <p>{shop.name} isn't taking orders at the moment.</p>}
+    <PageLayout title="受け取り時間を選ぶ">
+      {slots.isPending && <PageLoader label="受け取り時間を読み込んでいます" />}
+      {slots.isError && <p role="alert">受け取り時間を読み込めませんでした。ページを再読み込みしてください。</p>}
+      {slots.data?.length === 0 && <p>{shop.name}は現在、注文を受け付けていません。</p>}
       {pickupAt && (
         <fieldset>
           <legend className="text-muted mb-4">
-            {formatDay(pickupAt, shop.timeZone)}, at {shop.pickupAddress}
+            {formatDay(pickupAt, shop.timeZone)}　{shop.pickupAddress}
           </legend>
           <div className="-mx-1 grid max-h-64 grid-cols-3 gap-2 overflow-y-auto p-1 sm:grid-cols-4">
             {slots.data?.map((slot) => (
@@ -85,7 +85,7 @@ export function CheckoutPage() {
       )}
 
       <section className="mt-12">
-        <h2 className="mb-2 text-xl font-bold">Your order</h2>
+        <h2 className="mb-2 text-xl font-bold">ご注文内容</h2>
         <OrderLines
           lines={basket.map(({ item, quantity }) => ({ id: item.id, name: item.name, quantity, price: item.price }))}
           total={total}
@@ -108,16 +108,16 @@ export function CheckoutPage() {
               onClick={() => pickupAt && place.mutate(pickupAt)}
             >
               {place.isPending ? (
-                <Loader label="Placing your order" size="size-9" />
+                <Loader label="注文を送信しています" size="size-9" />
               ) : (
-                `Place order, ${formatMoney(total, shop.currency)}`
+                `注文を確定する　${formatMoney(total, shop.currency)}`
               )}
             </button>
           </>
         ) : (
           buyer.isSuccess && (
             <>
-              <h2 className="mb-4 text-xl font-bold">Who is it for?</h2>
+              <h2 className="mb-4 text-xl font-bold">お客様情報</h2>
               <AccountForm />
             </>
           )

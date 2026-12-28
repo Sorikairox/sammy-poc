@@ -18,5 +18,5 @@ export function useShop(): ShopResponse {
 }
 
 export function messageFor(error: Error): string {
-  return error instanceof GatewayError ? error.message : "Something went wrong on our side. Try again in a moment.";
+  return error instanceof GatewayError ? error.message : "エラーが発生しました。しばらくしてからもう一度お試しください。";
 }

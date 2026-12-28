@@ -145,6 +145,7 @@ switch (command) {
       TENANT_CURRENCY: required(profile.currency, "currency"),
       TENANT_COUNTRY: required(profile.country, "country"),
       TENANT_TAX_RATE: String(profile.taxRate),
+      TENANT_STANDARD_TAX_RATE: String(profile.standardTaxRate ?? ""),
     };
     const client = new pg.Client({ connectionString: databaseUrl });
     await client.connect();
