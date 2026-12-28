@@ -1,5 +1,6 @@
 import type { BuyerResponse, OrderResponse } from "@sammy/contracts";
 import { GatewayError, type Gateways } from "../../application/ports";
+import { openDemoPaymentForm } from "./demo-payment-form";
 import { demoShops } from "./demo-shops";
 
 const QUARTER_HOUR = 15 * 60_000;
@@ -20,7 +21,8 @@ export function withLatency(gateways: Gateways, milliseconds: number): Gateways 
         };
       },
     });
-  return { shop: slow(gateways.shop), account: slow(gateways.account), orders: slow(gateways.orders) };
+  const { shop, account, orders, payments } = gateways;
+  return { shop: slow(shop), account: slow(account), orders: slow(orders), payments: slow(payments) };
 }
 
 /** A whole backend in the page's memory. Reloading the page forgets everything. */
@@ -69,7 +71,7 @@ export function createInMemoryGateways(hostname: string, now = () => new Date())
         const buyerId = requireBuyer();
         // The request's id doubles as the order's, so repeating a request changes nothing.
         const existing = orders.get(requestId);
-        if (existing) return existing.order;
+        if (existing) return { order: existing.order };
         const lines = wanted.map(({ itemId, quantity }) => {
           const item = demo.menu.find(({ id }) => id === itemId);
           if (!item) throw new GatewayError("カートの商品が販売終了または売り切れになりました");
@@ -85,7 +87,7 @@ export function createInMemoryGateways(hostname: string, now = () => new Date())
           lines,
         };
         orders.set(order.id, { buyerId, order });
-        return order;
+        return { order };
       },
       list: async () => {
         const buyerId = requireBuyer();
@@ -100,5 +102,6 @@ export function createInMemoryGateways(hostname: string, now = () => new Date())
         return entry?.buyerId === buyerId ? entry.order : null;
       },
     },
+    payments: { open: openDemoPaymentForm },
   };
 }

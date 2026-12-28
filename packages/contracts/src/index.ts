@@ -78,6 +78,11 @@ export const placeOrderSchema = z.object({
     .array(z.object({ itemId: z.string().min(1), quantity: z.number().int().min(1).max(50) }))
     .min(1)
     .max(50),
+  /** Payment details, as a token from the payment form. Or the payment the buyer has just authenticated. */
+  payment: z.union([
+    z.strictObject({ token: z.string().min(1).max(200) }),
+    z.strictObject({ id: z.string().regex(/^[\w-]{1,200}$/) }),
+  ]),
 });
 export type PlaceOrderRequest = z.infer<typeof placeOrderSchema>;
 
@@ -92,6 +97,17 @@ export interface OrderResponse {
   total: MinorUnits;
   lines: { itemId: string; name: string; quantity: number; unitPrice: MinorUnits }[];
 }
+
+/** `authenticate`: the bank wants the buyer to confirm (3-D Secure). Then send the order again, with the payment's id. */
+export type PlaceOrderResponse =
+  | { order: OrderResponse }
+  | { authenticate: { paymentId: string; clientSecret: string } };
+
+/** What to collect payment details with. `none`: this shop can't be paid yet. */
+export type PaymentOptionsResponse =
+  | { provider: "stripe"; publishableKey: string; accountId: string }
+  | { provider: "demo" }
+  | { provider: "none" };
 
 // ---------------------------------------------------------------- Buyer account (one for all shops)
 

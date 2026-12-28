@@ -1,6 +1,6 @@
 # Sammy
 
-White-label online pickup ordering for restaurants and cafes. See [CLAUDE.md](CLAUDE.md) for the architecture and its rules.
+White-label online pickup ordering for restaurants and cafes in Japan. See [CLAUDE.md](CLAUDE.md) for the architecture and its rules.
 
 ## Run
 
@@ -45,9 +45,22 @@ pnpm tenant dev kumo --port 9001        # admin at http://localhost:9001/app
 
 Then `pnpm dev:full` runs the API and the storefront on them.
 
-Shop owners set each product's cost and commission on its page in the Medusa admin, which shows what is left after our commission and Stripe's fee. A product without a cost, price or tax rate stays off the menu. The tax rate is under Settings, Tax Regions. Fulfilling an order there tells the buyer it is ready; marking it delivered means it was collected.
+Shop owners set each product's cost and commission on its page in the Medusa admin, which shows what is left after our commission and Stripe's fee. A product without a cost, price or tax rate stays off the menu. Products are taxed at the reduced rate for food (8%). Give alcohol and goods the product type 標準税率（酒類・雑貨など） to tax them at 10%. Both rates are under Settings, Tax Regions. Fulfilling an order there tells the buyer it is ready; marking it delivered means it was collected.
 
-`provision` creates the tenant's schema, runs all migrations, sets the shop up for pickup and registers it with the API. Run it again to migrate the tenant after an upgrade, or to apply a changed profile (its theme, hours and address; currency, country and tax rate are only read the first time). Pass `--url` when Medusa doesn't run on localhost. In production, `pnpm build` once, then `pnpm tenant start <slug> --port <port>` for each tenant.
+`provision` creates the tenant's schema, runs all migrations, sets the shop up for pickup and registers it with the API. Run it again to migrate the tenant after an upgrade, or to apply a changed profile (its theme, hours and address; currency, country and tax rates are only read the first time). Pass `--url` when Medusa doesn't run on localhost. In production, `pnpm build` once, then `pnpm tenant start <slug> --port <port>` for each tenant.
+
+## Payments
+
+Each shop has its own Stripe account, connected to ours with Stripe Connect. Payments are direct charges: the buyer pays the shop, Stripe takes its fee from the shop, and our commission moves to our account in the same payment (`application_fee_amount`).
+
+Without Stripe keys, payments are play money. To use Stripe, start with a sandbox:
+
+1. In our Stripe account, turn on Connect.
+2. Put the secret and publishable keys in `.env`.
+3. Add a webhook for events on **connected accounts**, to `/api/stripe/webhook` on any address of the API, with the event `payment_intent.amount_capturable_updated`. Put its signing secret in `.env`. Locally: `stripe listen --events payment_intent.amount_capturable_updated --forward-connect-to localhost:3000/api/stripe/webhook`.
+4. Each shop owner opens Settings, お支払いの受け取り in their Medusa admin and signs up with Stripe. Buyers can't order from the shop until Stripe approves it.
+
+The money is held first, then the order is saved, then the money is taken, so nobody pays for an order that doesn't exist. The webhook finishes what stops halfway: it takes the money for a saved order, and releases it after ten minutes when there is none.
 
 ## API settings
 
@@ -56,11 +69,14 @@ Shop owners set each product's cost and commission on its page in the Medusa adm
 | `PORT` | `3000` | |
 | `DATABASE_URL` | none | PostgreSQL. Without it, the API runs in memory |
 | `COMMERCE_PLATFORM_SECRET` | none | Required with `DATABASE_URL`. See `.env.example` |
+| `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | none | See Payments. Required in production |
 | `PLATFORM_DOMAIN` | `localhost` | Shops live at `<slug>.<PLATFORM_DOMAIN>` |
 | `SESSION_COOKIE_DOMAIN` | none | Set it to the platform domain to share one sign-in between all shops |
 | `TRUST_PROXY` | `0` | Number of proxies in front of the API |
 
 ## What's next
 
-1. Stripe adapter. `PaymentGateway` already passes the commission as `platformFee`; until then, no money moves. Payment is taken before the order is saved, so authorize first and capture after, or a shop that sells out in between leaves a paid order that doesn't exist.
-2. A way for shop owners to edit their theme. Until then it comes from `tenants/<slug>.json`.
+1. Refunds. Cancelling an order in Medusa doesn't refund it: the shop does that in its Stripe dashboard, where our commission isn't given back.
+2. The tax on food goes from 8% to 1% on 1 April 2027, for two years. Every shop's reduced rate has to change that day, for orders picked up from then on.
+3. PayPay, and Apple Pay and Google Pay. Cards only for now.
+4. A way for shop owners to edit their theme. Until then it comes from `tenants/<slug>.json`.

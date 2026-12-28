@@ -11,12 +11,13 @@ export class MedusaOrderRepository extends OrderRepository {
   }
 
   async saveOnce({ tenantId, ...order }: Order): Promise<Order> {
-    const { id, buyerId, buyerName, requestId, placedAt, pickupAt, lines } = order;
+    const { id, buyerId, buyerName, requestId, paymentId, placedAt, pickupAt, lines } = order;
     const stored = await this.medusa.post<{ order: StoredOrder }>(tenantId, "/orders", {
       id,
       buyerId,
       buyerName,
       requestId,
+      paymentId,
       placedAt,
       pickupAt,
       lines,

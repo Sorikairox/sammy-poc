@@ -8,6 +8,7 @@ export const PlaceOrderSchema = z.object({
   buyerId: z.string().min(1),
   buyerName: z.string().min(1),
   requestId: z.string().min(1),
+  paymentId: z.string().min(1),
   placedAt: z.iso.datetime(),
   pickupAt: z.iso.datetime(),
   lines: z

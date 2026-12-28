@@ -6,8 +6,8 @@ import request from "supertest";
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { CommissionLedger } from "../src/commission/application/commission-ledger.port.js";
-import type { InMemoryPaymentGateway } from "../src/ordering/adapters/in-memory/in-memory-payment-gateway.js";
-import { PaymentGateway } from "../src/ordering/application/payment-gateway.port.js";
+import type { InMemoryPaymentGateway } from "../src/payments/adapters/in-memory/in-memory-payment-gateway.js";
+import { PaymentGateway } from "../src/payments/application/payment-gateway.port.js";
 import { Clock } from "../src/shared/clock.port.js";
 
 const KUMO = "kumo.localhost";
@@ -45,7 +45,7 @@ describe("Shops (e2e)", () => {
 
   const order = async (host: string, itemId: string) => {
     const { body } = await get(host, "/pickup-slots").expect(200);
-    return { requestId: randomUUID(), pickupAt: body.slots[0], lines: [{ itemId, quantity: 2 }] };
+    return { requestId: randomUUID(), pickupAt: body.slots[0], lines: [{ itemId, quantity: 2 }], payment: { token: "ok" } };
   };
 
   it("serves each subdomain its own shop, theme and menu", async () => {
@@ -87,13 +87,14 @@ describe("Shops (e2e)", () => {
   it("charges the menu price and takes 5% of the margin after tax and card fee", async () => {
     const { cookie } = await signUp();
     const placed = await post(KUMO, "/orders", await order(KUMO, "flat-white"), cookie).expect(201);
-    expect(placed.body).toMatchObject({ status: "placed", currency: "JPY", total: 1240 });
+    expect(placed.body.order).toMatchObject({ status: "placed", currency: "JPY", total: 1240 });
 
     // 1240 holds 92 of tax at 8%. 1148 - 2 x 160 = 828 margin.
     // Minus 44.64 of card fee at 3.6%: 5% of 783.36.
     const entries = await app.get(CommissionLedger).list("tenant_kumo");
-    expect(entries.find((entry) => entry.orderId === placed.body.id)).toMatchObject({ tax: 92, profit: 828, cardFee: 45, amount: 39 });
-    expect(app.get<InMemoryPaymentGateway>(PaymentGateway).charges.at(-1)).toMatchObject({
+    expect(entries.find((entry) => entry.orderId === placed.body.order.id)).toMatchObject({ tax: 92, profit: 828, cardFee: 45, amount: 39 });
+    expect(app.get<InMemoryPaymentGateway>(PaymentGateway).payments.at(-1)).toMatchObject({
+      status: "captured",
       amount: 1240,
       platformFee: 39,
     });
@@ -110,14 +111,14 @@ describe("Shops (e2e)", () => {
     const { cookie } = await signUp();
     const body = await order(KUMO, "cold-brew");
     const gateway = app.get<InMemoryPaymentGateway>(PaymentGateway);
-    const before = gateway.charges.length;
+    const before = gateway.payments.length;
 
     const [first, second] = await Promise.all([
       post(KUMO, "/orders", body, cookie).expect(201),
       post(KUMO, "/orders", body, cookie).expect(201),
     ]);
-    expect(second.body.id).toBe(first.body.id);
-    expect(gateway.charges).toHaveLength(before + 1);
+    expect(second.body.order.id).toBe(first.body.order.id);
+    expect(gateway.payments).toHaveLength(before + 1);
     expect((await get(KUMO, "/orders", cookie).expect(200)).body).toHaveLength(1);
   });
 
@@ -125,10 +126,10 @@ describe("Shops (e2e)", () => {
     const [aki, ren] = [await signUp(), await signUp()];
     const { body } = await post(KUMO, "/orders", await order(KUMO, "cold-brew"), aki.cookie).expect(201);
 
-    await get(KUMO, `/orders/${body.id}`, aki.cookie).expect(200);
-    await get(LUMBRE, `/orders/${body.id}`, aki.cookie).expect(404);
-    await get(KUMO, `/orders/${body.id}`, ren.cookie).expect(404);
-    await get(KUMO, `/orders/${body.id}`).expect(401);
+    await get(KUMO, `/orders/${body.order.id}`, aki.cookie).expect(200);
+    await get(LUMBRE, `/orders/${body.order.id}`, aki.cookie).expect(404);
+    await get(KUMO, `/orders/${body.order.id}`, ren.cookie).expect(404);
+    await get(KUMO, `/orders/${body.order.id}`).expect(401);
     expect((await get(LUMBRE, "/orders", aki.cookie).expect(200)).body).toEqual([]);
   });
 

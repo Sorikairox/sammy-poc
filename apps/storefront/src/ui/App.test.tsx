@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { createInMemoryGateways, withLatency } from "../adapters/in-memory/in-memory-gateways";
 import { App } from "./App";
@@ -66,7 +66,10 @@ it("takes an order from the menu to the confirmation", async () => {
   fireEvent.change(screen.getByLabelText(/^パスワード/), { target: { value: "correct horse" } });
   fireEvent.click(screen.getByRole("button", { name: "アカウントを作成" }));
 
-  fireEvent.click(await screen.findByRole("button", { name: /注文を確定する.*¥960/ }));
+  const order = await screen.findByRole<HTMLButtonElement>("button", { name: /注文を確定する.*¥960/ });
+  // Once the payment form is there.
+  await waitFor(() => expect(order.disabled).toBe(false));
+  fireEvent.click(order);
   await screen.findByRole("heading", { name: "ご注文を受け付けました" });
   expect(screen.getByText("アルパストール")).toBeTruthy();
 });

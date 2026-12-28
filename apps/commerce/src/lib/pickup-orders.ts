@@ -73,6 +73,7 @@ export async function listPickupOrders(
       buyerId: row.buyer_id,
       buyerName: row.buyer_name,
       requestId: row.request_id,
+      paymentId: row.payment_id,
       status: statusOf(order),
       currency: order.currency_code.toUpperCase(),
       placedAt: row.placed_at,

@@ -70,6 +70,9 @@ importers:
       rxjs:
         specifier: ^7.8.1
         version: 7.8.2
+      stripe:
+        specifier: 23.4.0
+        version: 23.4.0(@types/node@24.19.5)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -198,6 +201,9 @@ importers:
       '@sammy/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@stripe/stripe-js':
+        specifier: 10.5.1
+        version: 10.5.1
       '@tanstack/react-query':
         specifier: ^5.109.0
         version: 5.109.0(@types/react@19.3.4)(react@19.3.1)
@@ -3158,6 +3164,10 @@ packages:
 
   '@standard-schema/utils@0.3.0':
     resolution: {integrity: sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g==}
+
+  '@stripe/stripe-js@10.5.1':
+    resolution: {integrity: sha512-tDWLuYzdwr6r4nFHFPz8M29NZJ6Q0UhJmuqN8+nsWIWCXw29np/7xlmB5P3PC2XEwPbkr7Kf6FTzPV696Umr0g==}
+    engines: {node: '>=12.16'}
 
   '@swc/core-darwin-arm64@1.16.32':
     resolution: {integrity: sha512-9KXC4ynhUASF2ZNGiALlGm52bcpSc/Fi9AVBdCDE75gHkxnE2n7pJkzLJ9MQb7AX3tNhobUtirfw93/lQOQtYA==}
@@ -10040,6 +10050,8 @@ snapshots:
   '@standard-schema/spec@1.1.0': {}
 
   '@standard-schema/utils@0.3.0': {}
+
+  '@stripe/stripe-js@10.5.1': {}
 
   '@swc/core-darwin-arm64@1.16.32':
     optional: true

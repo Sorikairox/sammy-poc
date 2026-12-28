@@ -85,6 +85,10 @@ function medusa(args: string[], extraEnv: Record<string, string> = {}, cwd = com
       JWT_SECRET: secretFor("jwt"),
       COOKIE_SECRET: secretFor("cookie"),
       PLATFORM_TOKEN: platformToken,
+      // The API finds the shop by its subdomain, also when Medusa calls it.
+      PLATFORM_API_URL: process.env.PLATFORM_API_URL ?? "http://localhost:3000",
+      SHOP_HOST: `${slug}.${process.env.PLATFORM_DOMAIN ?? "localhost"}`,
+      ADMIN_URL: process.env.ADMIN_CORS?.split(",")[0] ?? adminOrigin,
       STORE_CORS: process.env.STORE_CORS ?? `http://${slug}.localhost:5173`,
       ADMIN_CORS: process.env.ADMIN_CORS ?? adminOrigin,
       AUTH_CORS: process.env.AUTH_CORS ?? adminOrigin,

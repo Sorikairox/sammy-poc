@@ -1,0 +1,36 @@
+import type { PaymentGateway } from "../../payments/application/payment-gateway.port.js";
+import type { Clock } from "../../shared/clock.port.js";
+import type { OrderRepository } from "./order-repository.port.js";
+import type { SettleOrder } from "./settle-order.js";
+
+/** How long a buyer's browser gets to finish an order after the bank said yes. */
+const PATIENCE = 10 * 60_000;
+
+/**
+ * For money that is held while nobody finishes the job: we stopped between
+ * storing an order and taking its money, or the buyer closed the page.
+ */
+export class RecoverPayment {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly payments: PaymentGateway,
+    private readonly settle: SettleOrder,
+    private readonly clock: Clock,
+  ) {}
+
+  /** `retry` means it is too early to tell. */
+  async execute(tenantId: string, paymentId: string, authorizedAt: Date): Promise<"done" | "retry"> {
+    const payment = await this.payments.find(tenantId, paymentId);
+    if (payment?.status !== "authorized") return "done";
+
+    const order = await this.orders.findByRequest(tenantId, payment.buyerId, payment.requestId);
+    if (order?.paymentId === paymentId) {
+      await this.settle.execute(order);
+    } else if (!order && this.clock.now().getTime() - authorizedAt.getTime() < PATIENCE) {
+      return "retry";
+    } else {
+      await this.payments.cancel(tenantId, paymentId);
+    }
+    return "done";
+  }
+}

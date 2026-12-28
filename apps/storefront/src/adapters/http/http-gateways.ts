@@ -1,5 +1,12 @@
-import type { BuyerResponse, MenuResponse, OrderResponse, PickupSlotsResponse, ShopResponse } from "@sammy/contracts";
-import { GatewayError, type Gateways } from "../../application/ports";
+import type {
+  BuyerResponse,
+  MenuResponse,
+  OrderResponse,
+  PaymentOptionsResponse,
+  PickupSlotsResponse,
+  ShopResponse,
+} from "@sammy/contracts";
+import { GatewayError, type Gateways, type PaymentForm, type PaymentFormRequest } from "../../application/ports";
 
 /** Errors the API words for buyers name one of these. Everything else is technical. */
 const BUYER_ERRORS = ["not-found", "invalid", "conflict", "unauthorized"];
@@ -22,11 +29,19 @@ async function errorFrom(response: Response): Promise<Error> {
   return new HttpError(response.status, `The API answered ${response.status}`);
 }
 
+type Options<P extends PaymentOptionsResponse["provider"]> = Extract<PaymentOptionsResponse, { provider: P }>;
+
+/** The API says which one a shop uses. */
+export interface PaymentForms {
+  stripe(options: Options<"stripe">, request: PaymentFormRequest): Promise<PaymentForm>;
+  demo(): Promise<PaymentForm>;
+}
+
 /**
  * Talks to the API on the page's own origin. The browser then sends the shop's
  * subdomain and the session cookie by itself, so neither appears here.
  */
-export function createHttpGateways(): Gateways {
+export function createHttpGateways(paymentForms: PaymentForms): Gateways {
   async function send(path: string, init?: RequestInit): Promise<Response> {
     const response = await fetch(`/api${path}`, init);
     if (!response.ok) throw await errorFrom(response);
@@ -73,6 +88,13 @@ export function createHttpGateways(): Gateways {
       },
       list: () => get<OrderResponse[]>("/orders"),
       get: (id) => getUnless<OrderResponse>(404, `/orders/${encodeURIComponent(id)}`),
+    },
+    payments: {
+      open: async (request) => {
+        const options = await get<PaymentOptionsResponse>("/payment-options");
+        if (options.provider === "none") return null;
+        return options.provider === "stripe" ? paymentForms.stripe(options, request) : paymentForms.demo();
+      },
     },
   };
 }

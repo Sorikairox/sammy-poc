@@ -3,7 +3,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { createHttpGateways } from "./adapters/http/http-gateways";
+import { openDemoPaymentForm } from "./adapters/in-memory/demo-payment-form";
 import { createInMemoryGateways, withLatency } from "./adapters/in-memory/in-memory-gateways";
+import { openStripePaymentForm } from "./adapters/stripe/stripe-payment-form";
 import { App } from "./ui/App";
 import { GatewaysContext } from "./ui/gateways";
 import "./ui/styles.css";
@@ -12,7 +14,7 @@ import "./ui/styles.css";
 const gateways =
   import.meta.env.VITE_GATEWAYS === "in-memory"
     ? withLatency(createInMemoryGateways(location.hostname), 1200)
-    : createHttpGateways();
+    : createHttpGateways({ stripe: openStripePaymentForm, demo: openDemoPaymentForm });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

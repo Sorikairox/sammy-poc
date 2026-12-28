@@ -1,5 +1,12 @@
 import { createHmac } from "node:crypto";
 
+/**
+ * What the API and one shop's Medusa recognize each other by. `scripts/tenant.ts`
+ * derives the same one, and gives each instance only its own.
+ */
+export const platformToken = (platformSecret: string, tenantId: string): string =>
+  createHmac("sha256", platformSecret).update(tenantId).digest("base64url");
+
 export class MedusaError extends Error {
   constructor(
     readonly status: number,
@@ -31,8 +38,7 @@ export class MedusaClient {
   private async send<T>(tenantId: string, path: string, init: RequestInit = {}): Promise<T> {
     const url = await this.urlOf(tenantId);
     if (!url) throw new Error(`${tenantId} has no Medusa instance`);
-    // Each instance accepts only its own token: scripts/tenant.ts derives the same one.
-    const token = createHmac("sha256", this.platformSecret).update(tenantId).digest("base64url");
+    const token = platformToken(this.platformSecret, tenantId);
 
     const response = await fetch(new URL(`/platform${path}`, url), {
       ...init,

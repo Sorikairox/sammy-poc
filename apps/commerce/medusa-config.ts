@@ -21,6 +21,10 @@ const slug = required("TENANT_SLUG")
 
 // Read by src/api/platform. Checked here so that an instance never starts without it.
 required("PLATFORM_TOKEN")
+// Read by src/lib/platform-api.ts, likewise.
+required("PLATFORM_API_URL")
+required("SHOP_HOST")
+required("ADMIN_URL")
 
 /** Shop owners start in Japanese. Anyone can still pick another language in their profile. */
 const japaneseByDefault = {

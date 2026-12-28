@@ -29,6 +29,14 @@ export const tenants = platform.table("tenant", {
   commerceUrl: text("commerce_url").notNull(),
 });
 
+/** The merchant account a shop is paid on. */
+export const paymentAccounts = platform.table("payment_account", {
+  tenantId: text("tenant_id")
+    .primaryKey()
+    .references(() => tenants.id),
+  stripeAccountId: text("stripe_account_id").notNull().unique(),
+});
+
 /** One account for every shop, hence no tenant. */
 export const buyers = platform.table("buyer", {
   id: text().primaryKey(),

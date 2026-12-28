@@ -9,6 +9,7 @@ type Input = {
   buyer_id: string
   buyer_name: string
   request_id: string
+  payment_id: string
   placed_at: string
   pickup_at: string
   lines: PickupOrderLine[]

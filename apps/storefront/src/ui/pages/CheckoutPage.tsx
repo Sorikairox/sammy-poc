@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { placeOrder } from "../../application/place-order";
+import type { PaymentForm } from "../../application/ports";
 import { totalOf } from "../../domain/basket";
 import { formatDay, formatMoney, formatTime } from "../../domain/format";
 import { AccountForm } from "../AccountForm";
@@ -9,6 +11,7 @@ import { useBasket } from "../basket";
 import { messageFor, useGateways, useShop } from "../gateways";
 import { OrderLines } from "../OrderLines";
 import { PageLayout } from "../PageLayout";
+import { PaymentFields } from "../PaymentFields";
 
 export function CheckoutPage() {
   const shop = useShop();
@@ -24,9 +27,19 @@ export function CheckoutPage() {
   const slots = useQuery({ queryKey: ["pickup-slots"], queryFn: () => gateways.shop.pickupSlots() });
   const pickupAt = slots.data?.find((slot) => slot === chosen) ?? slots.data?.[0];
 
+  const total = totalOf(basket);
+  const payment = useQuery({
+    queryKey: ["payment-form", total],
+    queryFn: () => gateways.payments.open({ amount: total, currency: shop.currency, palette: shop.theme.palette }),
+    enabled: Boolean(buyer.data) && total > 0,
+    // One form per visit: reloading it would empty what the buyer has typed.
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+  });
+
   const place = useMutation({
-    mutationFn: (pickup: string) =>
-      gateways.orders.place({
+    mutationFn: ({ pickup, form }: { pickup: string; form: PaymentForm }) =>
+      placeOrder(gateways.orders, form, {
         requestId,
         pickupAt: pickup,
         lines: basket.map(({ item, quantity }) => ({ itemId: item.id, quantity })),
@@ -53,7 +66,6 @@ export function CheckoutPage() {
     );
   }
 
-  const total = totalOf(basket);
   return (
     <PageLayout title="受け取り時間を選ぶ">
       {slots.isPending && <PageLoader label="受け取り時間を読み込んでいます" />}
@@ -96,6 +108,13 @@ export function CheckoutPage() {
       <section className="mt-8">
         {buyer.data ? (
           <>
+            <h2 className="mb-4 text-xl font-bold">お支払い</h2>
+            {payment.isPending && <PageLoader label="お支払い方法を読み込んでいます" />}
+            {payment.isError && (
+              <p role="alert">お支払い方法を読み込めませんでした。ページを再読み込みしてください。</p>
+            )}
+            {payment.data === null && <p>{shop.name}は現在、オンラインでの注文を受け付けていません。</p>}
+            {payment.data && <PaymentFields form={payment.data} />}
             {place.isError && (
               <p role="alert" className="mb-4 font-semibold">
                 {messageFor(place.error)}
@@ -104,8 +123,8 @@ export function CheckoutPage() {
             <button
               type="button"
               className="button w-full"
-              disabled={!pickupAt || place.isPending}
-              onClick={() => pickupAt && place.mutate(pickupAt)}
+              disabled={!pickupAt || !payment.data || place.isPending}
+              onClick={() => pickupAt && payment.data && place.mutate({ pickup: pickupAt, form: payment.data })}
             >
               {place.isPending ? (
                 <Loader label="注文を送信しています" size="size-9" />

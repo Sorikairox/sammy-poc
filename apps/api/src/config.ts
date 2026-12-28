@@ -14,9 +14,26 @@ export const configSchema = z
      */
     DATABASE_URL: z.string().min(1).optional(),
     COMMERCE_PLATFORM_SECRET: z.string().min(16).optional(),
+    /** Set all three for real payments: see README.md. Without them, payments are play money. */
+    STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_/).optional(),
+    STRIPE_PUBLISHABLE_KEY: z.string().startsWith("pk_").optional(),
+    STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_").optional(),
+    /** Only to test against something else than Stripe, such as stripe-mock. */
+    STRIPE_API_URL: z.url().optional(),
     /** Number of proxies in front of the API. They must pass the original Host header on. */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   })
   .refine((config) => !config.DATABASE_URL === !config.COMMERCE_PLATFORM_SECRET, {
     message: "DATABASE_URL and COMMERCE_PLATFORM_SECRET go together: set both or neither",
+  })
+  .refine(
+    ({ STRIPE_SECRET_KEY: secret, STRIPE_PUBLISHABLE_KEY: publishable, STRIPE_WEBHOOK_SECRET: webhook }) =>
+      !secret === !publishable && !secret === !webhook,
+    { message: "Set all of STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY and STRIPE_WEBHOOK_SECRET, or none" },
+  )
+  .refine((config) => !config.STRIPE_SECRET_KEY || config.DATABASE_URL, {
+    message: "Stripe needs DATABASE_URL, to remember which account belongs to which shop",
+  })
+  .refine((config) => config.NODE_ENV !== "production" || config.STRIPE_SECRET_KEY, {
+    message: "Production needs Stripe: without it, shops would hand out orders nobody paid for",
   });

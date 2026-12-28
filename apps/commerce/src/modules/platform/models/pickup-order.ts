@@ -10,6 +10,8 @@ const PickupOrder = model
     buyer_id: model.text(),
     buyer_name: model.text(),
     request_id: model.text(),
+    /** The payment, on the shop's own merchant account. */
+    payment_id: model.text().nullable(),
     placed_at: model.dateTime(),
     pickup_at: model.dateTime(),
     /** Prices, costs and rates as they were when the order was placed. */

@@ -1,0 +1,144 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b8cb4a88-3342-4909-a50b-6590fb55ec7a",
+  "prevIds": [
+    "55d7fcd6-5617-422e-bfe5-66120b8d0567"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "platform",
+        "payment_account"
+      ],
+      "writes": [
+        "s|tbl|platform.payment_account",
+        "n|tbl|platform.payment_account",
+        "e|tbl|platform.payment_account",
+        "n|rel|platform.payment_account",
+        "n|type|platform.payment_account",
+        "n|rel|platform.payment_account_pkey",
+        "n|rel|platform.payment_account_stripe_account_id_key"
+      ],
+      "reads": [
+        "n|sch|platform"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "platform",
+        "payment_account"
+      ],
+      "writes": [
+        "s|fk|platform.payment_account.payment_account_tenant_id_tenant_id_fkey",
+        "n|fk|platform.payment_account.payment_account_tenant_id_tenant_id_fkey",
+        "e|fk|platform.payment_account.payment_account_tenant_id_tenant_id_fkey",
+        "n|con|platform.payment_account.payment_account_tenant_id_tenant_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|platform.payment_account",
+        "n|sch|platform",
+        "n|tbl|platform.tenant",
+        "n|sch|platform",
+        "n|col|platform.payment_account.tenant_id",
+        "n|col|platform.tenant.id",
+        "e|uniqueness|platform.tenant.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "platform",
+        "name": "payment_account",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "platform",
+        "table": "payment_account",
+        "name": "tenant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "platform",
+        "table": "payment_account",
+        "name": "stripe_account_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "platform",
+        "table": "payment_account",
+        "name": "payment_account_tenant_id_tenant_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tenant_id"
+        ],
+        "schemaTo": "platform",
+        "tableTo": "tenant",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "platform",
+        "table": "payment_account",
+        "name": "payment_account_pkey",
+        "columns": [
+          "tenant_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "platform",
+        "table": "payment_account",
+        "name": "payment_account_stripe_account_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "stripe_account_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

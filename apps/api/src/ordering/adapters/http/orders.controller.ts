@@ -4,6 +4,7 @@ import {
   type OrderResponse,
   type PickupSlotsResponse,
   type PlaceOrderRequest,
+  type PlaceOrderResponse,
   placeOrderSchema,
 } from "@sammy/contracts";
 import type { Buyer } from "../../../identity/domain/buyer.js";
@@ -47,11 +48,9 @@ export class OrdersController {
     @CurrentTenant() tenant: Tenant,
     @CurrentUser() buyer: Buyer,
     @Body({ schema: placeOrderSchema }) body: PlaceOrderRequest,
-  ): Promise<OrderResponse> {
-    const { requestId, pickupAt, lines } = body;
-    return toResponse(
-      await this.placeOrder.execute({ tenant, buyer, requestId, pickupAt: new Date(pickupAt), lines }),
-    );
+  ): Promise<PlaceOrderResponse> {
+    const result = await this.placeOrder.execute({ ...body, tenant, buyer, pickupAt: new Date(body.pickupAt) });
+    return "order" in result ? { order: toResponse(result.order) } : result;
   }
 
   @Get("orders")

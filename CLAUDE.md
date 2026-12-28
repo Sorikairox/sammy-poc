@@ -2,6 +2,8 @@
 
 White-label online ordering for restaurants and cafes. Every shop (tenant) gets its own subdomain, colors and animations. Pickup only: there is no delivery anywhere in the product.
 
+Made for Japan first: everything buyers and shop owners read is in Japanese, and prices are in yen. Developers' text (code, comments, logs, docs) is in English. Currency is a setting of each shop, so that others can come later: never assume yen in code.
+
 ## Layout
 
 - `apps/api`: NestJS. The only backend the storefront talks to. Resolves the tenant, owns buyer accounts, pickup times, ordering and commission.
@@ -27,12 +29,18 @@ TypeScript only. `README.md` has the commands.
 - Buyers are the exception: one account works in every shop, so `identity` has no tenant.
 
 **Commission**
-- A percentage of the margin after tax: price without tax, minus cost. Card fees don't lower it. See `packages/commission`.
+- A percentage of what the margin leaves after the card fee: price without tax, minus cost, minus Stripe's 3.6%. See `packages/commission`. The fee is an estimate, because Stripe only tells the real one after the payment.
 - Each product has its own rate, which the shop chooses: 5% suggested, 3% at least. Medusa and the API both check it.
 - A product sold at a loss pays nothing and doesn't lower the commission on others.
-- Menu prices include tax.
+- Menu prices include tax. Food has the reduced rate; products of the type `STANDARD_TAX_TYPE` have the standard one.
 - Every menu item needs a cost. Never treat a missing cost as zero: it would charge the shop on its sales price. An item without one stays off the menu.
 - Costs, profit and commission never reach buyers. Map API responses field by field.
+
+**Payments**
+- Stripe Connect with direct charges, on the shop's own account. The shop pays Stripe's fee, and ours is `application_fee_amount`. Never charge on the platform's account.
+- Only the API holds Stripe's keys. A shop's Medusa asks the API, at `/api/shop-instance`, with its own token.
+- Hold the money, save the order, take the money. `SettleOrder` and `RecoverPayment` must stay safe to repeat.
+- A payment's shop is the owner of its Stripe account, never its metadata: shops can edit that.
 
 **Money** is an integer in the currency's minor unit (JPY has none). Medusa stores decimal amounts: `apps/commerce/src/lib` converts, so nothing outside Medusa sees them.
 

@@ -22,6 +22,7 @@ export type PlacePickupOrderInput = {
     buyerId: string
     buyerName: string
     requestId: string
+    paymentId: string
     placedAt: string
     pickupAt: string
     lines: PickupOrderLine[]
@@ -71,6 +72,7 @@ export const placePickupOrderWorkflow = createWorkflow(
         buyer_id: input.order.buyerId,
         buyer_name: input.order.buyerName,
         request_id: input.order.requestId,
+        payment_id: input.order.paymentId,
         placed_at: input.order.placedAt,
         pickup_at: input.order.pickupAt,
         lines: input.order.lines,

@@ -1,7 +1,8 @@
 import { GatewayError } from "../../application/ports";
 import { createHttpGateways } from "./http-gateways";
 
-const gateways = createHttpGateways();
+const forms = { stripe: vi.fn(), demo: vi.fn() };
+const gateways = createHttpGateways(forms);
 
 /** Bodies below are copied from the running API. */
 function apiAnswers(status: number, body?: object) {
@@ -14,7 +15,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 it("posts JSON to the page's own origin", async () => {
   const fetch = apiAnswers(201, { id: "order" });
-  const request = { requestId: "r", pickupAt: "2026-06-10T01:15:00.000Z", lines: [{ itemId: "latte", quantity: 1 }] };
+  const lines = [{ itemId: "latte", quantity: 1 }];
+  const request = { requestId: "r", pickupAt: "2026-06-10T01:15:00.000Z", lines, payment: { token: "t" } };
   expect(await gateways.orders.place(request)).toEqual({ id: "order" });
   expect(fetch).toHaveBeenCalledWith("/api/orders", {
     method: "POST",
@@ -66,7 +68,18 @@ it("keeps technical messages from buyers", async () => {
 
 it("asks to sign in when the session ended before ordering", async () => {
   apiAnswers(401, { message: "Unauthorized", statusCode: 401, errorCode: "missing_credentials" });
-  await expect(gateways.orders.place({ requestId: "r", pickupAt: "", lines: [] })).rejects.toEqual(
+  await expect(gateways.orders.place({ requestId: "r", pickupAt: "", lines: [], payment: { token: "t" } })).rejects.toEqual(
     new GatewayError("ログインしてください"),
   );
+});
+
+it("opens the payment form the shop uses, if it can be paid", async () => {
+  const request = { amount: 1240, currency: "JPY", palette: {} as never };
+  apiAnswers(200, { provider: "none" });
+  expect(await gateways.payments.open(request)).toBeNull();
+  const options = { provider: "stripe", publishableKey: "pk", accountId: "acct_1" };
+  apiAnswers(200, options);
+  await gateways.payments.open(request);
+  expect(forms.stripe).toHaveBeenCalledExactlyOnceWith(options, request);
+  expect(forms.demo).not.toHaveBeenCalled();
 });

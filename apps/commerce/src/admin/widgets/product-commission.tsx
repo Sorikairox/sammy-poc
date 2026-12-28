@@ -181,6 +181,7 @@ const CommissionForm = ({
         <Button
           size="small"
           type="submit"
+          className="shrink-0 whitespace-nowrap"
           disabled={!isRateValid || !isComplete}
           isLoading={save.isPending}
         >

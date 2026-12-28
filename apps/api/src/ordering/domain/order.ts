@@ -17,6 +17,7 @@ export interface Order {
   /** The shop calls it out at the counter. */
   buyerName: string;
   requestId: string;
+  paymentId: string;
   status: OrderStatus;
   currency: string;
   lines: OrderLine[];

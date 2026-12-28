@@ -35,12 +35,7 @@
   body {
     @apply bg-background text-text font-sans antialiased;
     line-break: strict;
-  }
-
-  /* Japanese has no spaces to break lines at: keep words whole where they show most. */
-  h1,
-  h2,
-  h3 {
+    /* Japanese has no spaces to break lines at: this keeps words whole. */
     word-break: auto-phrase;
   }
 
