@@ -6,11 +6,13 @@ import { configSchema } from "./config.js";
 import { IdentityModule } from "./identity/identity.module.js";
 import { OrderingModule } from "./ordering/ordering.module.js";
 import { DomainErrorFilter } from "./shared/domain-error.filter.js";
+import { DatabaseModule } from "./shared/postgres/database.module.js";
 import { TenancyModule } from "./tenancy/tenancy.module.js";
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validationSchema: configSchema }),
+    DatabaseModule,
     TenancyModule,
     IdentityModule,
     CatalogModule,
