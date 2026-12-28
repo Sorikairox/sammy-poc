@@ -1,0 +1,88 @@
+import type { BuyerResponse, OrderResponse } from "@sammy/contracts";
+import { GatewayError, type Gateways } from "../../application/ports";
+import { demoShops } from "./demo-shops";
+
+const QUARTER_HOUR = 15 * 60_000;
+
+/** "kumo.localhost" is the shop "kumo". */
+const slugFrom = (hostname: string) => hostname.split(".")[0];
+
+/** A whole backend in the page's memory. Reloading the page forgets everything. */
+export function createInMemoryGateways(hostname: string, now = () => new Date()): Gateways {
+  const demo = demoShops[slugFrom(hostname)];
+  const accounts = new Map<string, { buyer: BuyerResponse; password: string }>();
+  const orders = new Map<string, { buyerId: string; order: OrderResponse }>();
+  let signedIn: BuyerResponse | null = null;
+
+  const requireBuyer = () => {
+    if (!signedIn) throw new GatewayError("Sign in to continue");
+    return signedIn.id;
+  };
+
+  return {
+    shop: {
+      get: async () => demo?.shop ?? null,
+      menu: async () => demo.menu,
+      pickupSlots: async () => {
+        const first = Math.ceil((now().getTime() + 10 * 60_000) / QUARTER_HOUR) * QUARTER_HOUR;
+        return Array.from({ length: 8 }, (_, index) => new Date(first + index * QUARTER_HOUR).toISOString());
+      },
+    },
+    account: {
+      current: async () => signedIn,
+      signUp: async ({ name, email, password }) => {
+        const key = email.toLowerCase();
+        if (accounts.has(key)) throw new GatewayError("An account with this email already exists");
+        const buyer = { id: crypto.randomUUID(), name, email: key };
+        accounts.set(key, { buyer, password });
+        signedIn = buyer;
+        return buyer;
+      },
+      signIn: async ({ email, password }) => {
+        const account = accounts.get(email.toLowerCase());
+        if (account?.password !== password) throw new GatewayError("Wrong email or password");
+        signedIn = account.buyer;
+        return account.buyer;
+      },
+      signOut: async () => {
+        signedIn = null;
+      },
+    },
+    orders: {
+      place: async ({ requestId, pickupAt, lines: wanted }) => {
+        const buyerId = requireBuyer();
+        // The request's id doubles as the order's, so repeating a request changes nothing.
+        const existing = orders.get(requestId);
+        if (existing) return existing.order;
+        const lines = wanted.map(({ itemId, quantity }) => {
+          const item = demo.menu.find(({ id }) => id === itemId);
+          if (!item) throw new GatewayError("An item in your basket is no longer on the menu");
+          return { itemId, name: item.name, quantity, unitPrice: item.price };
+        });
+        const order: OrderResponse = {
+          id: requestId,
+          status: "placed",
+          placedAt: now().toISOString(),
+          pickupAt,
+          currency: demo.shop.currency,
+          total: lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
+          lines,
+        };
+        orders.set(order.id, { buyerId, order });
+        return order;
+      },
+      list: async () => {
+        const buyerId = requireBuyer();
+        return [...orders.values()]
+          .filter((entry) => entry.buyerId === buyerId)
+          .map((entry) => entry.order)
+          .reverse();
+      },
+      get: async (id) => {
+        const buyerId = requireBuyer();
+        const entry = orders.get(id);
+        return entry?.buyerId === buyerId ? entry.order : null;
+      },
+    },
+  };
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "jsx-a11y", "import", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "ignorePatterns": ["**/dist/**", "**/.medusa/**"],
+  "overrides": [
+    {
+      "files": ["apps/api/src/*/domain/**", "apps/api/src/*/application/**"],
+      "excludeFiles": ["**/*.spec.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/adapters/**", "@nestjs/*", "@nestjs/**", "@sammy/contracts", "express", "zod"],
+                "message": "The domain and application layers know nothing about frameworks, HTTP or adapters. Add a port instead."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/storefront/src/domain/**", "apps/storefront/src/application/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/adapters/**", "**/ui/**", "react", "react-*", "@tanstack/*"],
+                "message": "The domain and application layers know nothing about React or adapters."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/storefront/src/ui/**"],
+      "excludeFiles": ["**/*.test.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/adapters/**"],
+                "message": "The UI talks to ports (application/ports.ts). Only main.tsx picks adapters."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

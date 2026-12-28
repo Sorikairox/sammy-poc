@@ -1,0 +1,21 @@
+import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
+import { APP_FILTER } from "@nestjs/core";
+import { CatalogModule } from "./catalog/catalog.module.js";
+import { configSchema } from "./config.js";
+import { IdentityModule } from "./identity/identity.module.js";
+import { OrderingModule } from "./ordering/ordering.module.js";
+import { DomainErrorFilter } from "./shared/domain-error.filter.js";
+import { TenancyModule } from "./tenancy/tenancy.module.js";
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, validationSchema: configSchema }),
+    TenancyModule,
+    IdentityModule,
+    CatalogModule,
+    OrderingModule,
+  ],
+  providers: [{ provide: APP_FILTER, useClass: DomainErrorFilter }],
+})
+export class AppModule {}

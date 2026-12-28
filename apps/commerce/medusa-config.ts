@@ -1,0 +1,38 @@
+import { defineConfig, loadEnv } from "@medusajs/framework/utils"
+
+loadEnv(process.env.NODE_ENV || "development", process.cwd())
+
+/** No fallbacks: a default here could silently point one tenant at another's data. */
+function required(name: string): string {
+  const value = process.env[name]
+  // One build serves every tenant, so there is no tenant to configure yet.
+  if (!value && process.argv.includes("build")) {
+    return "build"
+  }
+  if (!value) {
+    throw new Error(
+      `${name} is not set. Start tenants with "pnpm tenant" from the repository root.`
+    )
+  }
+  return value
+}
+
+const slug = required("TENANT_SLUG")
+
+module.exports = defineConfig({
+  projectConfig: {
+    databaseUrl: required("DATABASE_URL"),
+    // Tenant isolation: every instance only ever sees its own PostgreSQL schema.
+    databaseSchema: required("DATABASE_SCHEMA"),
+    // Several tenants may share one Redis.
+    redisUrl: process.env.REDIS_URL,
+    redisPrefix: `${slug}:`,
+    http: {
+      storeCors: required("STORE_CORS"),
+      adminCors: required("ADMIN_CORS"),
+      authCors: required("AUTH_CORS"),
+      jwtSecret: required("JWT_SECRET"),
+      cookieSecret: required("COOKIE_SECRET"),
+    },
+  },
+})

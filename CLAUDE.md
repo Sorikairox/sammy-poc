@@ -1,0 +1,45 @@
+# Sammy
+
+White-label online ordering for restaurants and cafes. Every shop (tenant) gets its own subdomain, colors and animations. Pickup only: there is no delivery anywhere in the product.
+
+## Layout
+
+- `apps/api`: NestJS. The only backend the storefront talks to. Resolves the tenant, owns buyer accounts, pickup times, ordering and commission.
+- `apps/commerce`: Medusa. One codebase, one running instance per tenant.
+- `apps/storefront`: React (Vite, Tailwind v4). One build for all shops.
+- `packages/contracts`: HTTP types and Zod schemas shared by the API and the storefront. Public to buyers.
+- `scripts/tenant.ts`: provisions and runs tenants' Medusa instances.
+
+TypeScript only. `README.md` has the commands.
+
+## Rules that must hold
+
+**Tenants**
+- The tenant comes from the request's subdomain and nothing else: no header, body or query parameter. Proxies must keep the original `Host`.
+- Every port method that touches a shop's data takes the tenant's id.
+- Each tenant has its own PostgreSQL schema (`tenant_<slug>`) and its own JWT and cookie secrets. Never share secrets: Medusa would accept one shop's admin in another's instance.
+- Medusa's migrations are not safe for several schemas in one database by themselves. `scripts/tenant-schema.ts` explains and works around it. After a Medusa upgrade, provision two tenants in an empty database to check.
+- Buyers are the exception: one account works in every shop, so `identity` has no tenant.
+
+**Commission**
+- 5% of profit (price minus cost), over the whole order, never below zero. See `apps/api/src/commission/domain`.
+- Every menu item needs a cost. Never treat a missing cost as zero: it would charge the shop on its sales price.
+- Costs, profit and commission never reach buyers. Map API responses field by field.
+
+**Money** is an integer in the currency's minor unit (JPY has none). Medusa stores decimal amounts, so its adapter has to convert.
+
+**Themes** are data (`ShopResponse.theme`). Components use the tokens in `styles.css`, never a literal color or duration. Respect `prefers-reduced-motion`. New animations: add the name to `packages/contracts` and `tenancy/domain/theme.ts`, and the keyframes to `styles.css`.
+
+## Hexagonal architecture
+
+Dependencies point inwards: `adapters` -> `application` -> `domain`. `pnpm lint` enforces it.
+
+- **API**, per feature: `domain/` (rules), `application/` (use cases and `*.port.ts`), `adapters/{http,in-memory,...}`, and a Nest module that wires them. Ports are abstract classes, which double as injection tokens. Domain and application code imports neither Nest nor Zod.
+- **Storefront**: `domain/`, `application/ports.ts`, `adapters/`, `ui/`. Only `main.tsx` picks adapters.
+- **Medusa** keeps its own structure (module, workflow, route), as its skills describe.
+
+For anything new: write the port and its in-memory adapter first, then the real adapter (PostgreSQL, Stripe, Medusa, HTTP). Keep the in-memory one for tests.
+
+## Skills
+
+`.claude/settings.json` enables the official NestJS and Medusa skills. Use them for work in `apps/api` and `apps/commerce`.

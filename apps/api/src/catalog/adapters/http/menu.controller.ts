@@ -1,0 +1,21 @@
+import { Controller, Get } from "@nestjs/common";
+import { Public } from "@nestjs/authentication";
+import type { MenuResponse } from "@sammy/contracts";
+import { CurrentTenant } from "../../../tenancy/adapters/http/current-tenant.decorator.js";
+import type { Tenant } from "../../../tenancy/domain/tenant.js";
+import { MenuCatalog } from "../../application/menu-catalog.port.js";
+
+@Public()
+@Controller("menu")
+export class MenuController {
+  constructor(private readonly catalog: MenuCatalog) {}
+
+  @Get()
+  async list(@CurrentTenant() tenant: Tenant): Promise<MenuResponse> {
+    const items = await this.catalog.list(tenant.id);
+    // Field by field: the shop's costs must not leave the platform.
+    return {
+      items: items.map(({ id, name, description, category, price }) => ({ id, name, description, category, price })),
+    };
+  }
+}

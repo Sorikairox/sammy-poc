@@ -1,0 +1,23 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
+import { createInMemoryGateways } from "./adapters/in-memory/in-memory-gateways";
+import { App } from "./ui/App";
+import { GatewaysContext } from "./ui/gateways";
+import "./ui/styles.css";
+
+// The composition root: the only place that knows which adapters are in use.
+const gateways = createInMemoryGateways(location.hostname);
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <QueryClientProvider client={new QueryClient()}>
+      <GatewaysContext value={gateways}>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </GatewaysContext>
+    </QueryClientProvider>
+  </StrictMode>,
+);

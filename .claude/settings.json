@@ -1,0 +1,21 @@
+{
+  "enabledPlugins": {
+    "nestjs@nestjs": true,
+    "medusa-dev@medusa": true,
+    "ecommerce-storefront@medusa": true
+  },
+  "extraKnownMarketplaces": {
+    "nestjs": {
+      "source": {
+        "source": "github",
+        "repo": "nestjs/agent-skills"
+      }
+    },
+    "medusa": {
+      "source": {
+        "source": "github",
+        "repo": "medusajs/medusa-agent-skills"
+      }
+    }
+  }
+}

@@ -1,0 +1,173 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+
+/*
+ * Every color and animation comes from the shop's theme (domain/theme.ts).
+ * Components use these tokens only, never a literal color or duration.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--shop-background);
+  --color-surface: var(--shop-surface);
+  --color-text: var(--shop-text);
+  --color-muted: var(--shop-muted);
+  --color-primary: var(--shop-primary);
+  --color-on-primary: var(--shop-on-primary);
+  --color-accent: var(--shop-accent);
+  --color-line: color-mix(in srgb, var(--shop-text) 16%, transparent);
+  --font-sans: "Bricolage Grotesque Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  /* Until a shop is known. */
+  :root {
+    --shop-background: #f3f3f1;
+    --shop-surface: #ffffff;
+    --shop-text: #222222;
+    --shop-muted: #5c5c5c;
+    --shop-primary: #222222;
+    --shop-on-primary: #ffffff;
+    --shop-accent: #8a8a8a;
+    --shop-entrance: entrance-fade;
+    --shop-feedback: feedback-pulse;
+    --shop-tempo: 1;
+  }
+
+  body {
+    @apply bg-background text-text font-sans antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--shop-primary);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .button {
+    @apply bg-primary text-on-primary inline-flex min-h-12 cursor-pointer items-center justify-center gap-3 rounded-full px-6 font-semibold disabled:cursor-wait disabled:opacity-60;
+    transition: transform calc(150ms * var(--shop-tempo)) ease-out;
+  }
+  .button:active {
+    transform: scale(0.97);
+  }
+  .field {
+    @apply bg-surface border-line min-h-12 w-full rounded-lg border px-4;
+  }
+  .link {
+    @apply inline-flex min-h-11 cursor-pointer items-center underline decoration-1 underline-offset-4;
+  }
+}
+
+/* ---------------------------------------------------------------- Motion */
+
+/* `--order` staggers siblings. */
+.enter {
+  animation: var(--shop-entrance) calc(450ms * var(--shop-tempo)) cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  animation-delay: calc(var(--order, 0) * 45ms * var(--shop-tempo));
+}
+
+/* Give the element a `key` that changes to play it again. */
+.feedback {
+  display: inline-block;
+  animation: var(--shop-feedback) calc(420ms * var(--shop-tempo)) ease-out;
+}
+
+@keyframes entrance-fade {
+  from { opacity: 0; }
+}
+@keyframes entrance-rise {
+  from { opacity: 0; transform: translateY(24px); }
+}
+@keyframes entrance-pop {
+  from { opacity: 0; transform: scale(0.9); }
+  60% { opacity: 1; transform: scale(1.02); }
+}
+@keyframes entrance-unfold {
+  from { opacity: 0; transform: perspective(600px) rotateX(-50deg); transform-origin: top; }
+  to { transform-origin: top; }
+}
+
+@keyframes feedback-pulse {
+  40% { transform: scale(1.3); }
+}
+@keyframes feedback-bounce {
+  30% { transform: translateY(-9px); }
+  60% { transform: translateY(2px); }
+  80% { transform: translateY(-3px); }
+}
+@keyframes feedback-wobble {
+  20% { transform: rotate(-14deg) scale(1.2); }
+  45% { transform: rotate(11deg) scale(1.15); }
+  70% { transform: rotate(-6deg); }
+}
+
+/* Particles get --x (0-100), --size (0-1), --delay and --pace (0-1) from Ambient.tsx. */
+.ambient {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(black 60%, transparent);
+}
+.ambient > i {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  animation: calc((6s + 6s * var(--pace)) * var(--shop-tempo)) linear calc(var(--delay) * -12s) infinite;
+}
+.ambient-steam > i {
+  bottom: -30%;
+  width: calc(60px + 90px * var(--size));
+  height: calc(120px + 120px * var(--size));
+  border-radius: 50%;
+  background: var(--shop-surface);
+  filter: blur(26px);
+  animation-name: ambient-steam;
+}
+.ambient-embers > i {
+  bottom: -10px;
+  width: calc(3px + 5px * var(--size));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--shop-accent) calc(100% * var(--pace)), var(--shop-primary));
+  box-shadow: 0 0 12px 2px var(--shop-primary);
+  animation-name: ambient-embers;
+}
+.ambient-petals > i {
+  top: -20px;
+  width: calc(9px + 9px * var(--size));
+  aspect-ratio: 1.5;
+  border-radius: 100% 0;
+  background: var(--shop-accent);
+  animation-name: ambient-petals;
+}
+
+@keyframes ambient-steam {
+  from { opacity: 0; transform: translateY(0) scale(0.6); }
+  35% { opacity: 0.8; }
+  to { opacity: 0; transform: translate(40px, -300px) scale(1.5); }
+}
+@keyframes ambient-embers {
+  from { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 1; }
+  50% { transform: translate(22px, -150px); }
+  to { opacity: 0; transform: translate(-12px, -320px); }
+}
+@keyframes ambient-petals {
+  from { opacity: 0; transform: translate(0, 0) rotate(0); }
+  15% { opacity: 0.8; }
+  to { opacity: 0; transform: translate(70px, 340px) rotate(420deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .feedback {
+    animation: none;
+  }
+  .ambient {
+    display: none;
+  }
+  .button {
+    transition: none;
+  }
+}
