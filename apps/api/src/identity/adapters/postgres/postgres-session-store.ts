@@ -18,7 +18,7 @@ export class PostgresSessionStore implements SessionStore {
     return row && toRecord(row);
   }
 
-  async createSession({ extra: _, ...record }: SessionRecord): Promise<void> {
+  async createSession(record: SessionRecord): Promise<void> {
     await this.database.delete(sessions).where(lt(sessions.expiresAt, record.createdAt));
     await this.database.insert(sessions).values(record);
   }

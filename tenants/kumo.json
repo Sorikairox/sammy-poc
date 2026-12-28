@@ -1,0 +1,103 @@
+{
+  "slug": "kumo",
+  "name": "Kumo Coffee",
+  "currency": "JPY",
+  "country": "JP",
+  "taxRate": 8,
+  "tagline": "Slow coffee for quick mornings",
+  "timeZone": "Asia/Tokyo",
+  "pickupAddress": "2-14-6 Kiyosumi, Koto City, Tokyo",
+  "openingWeek": [
+    {
+      "opens": "07:30",
+      "closes": "18:00"
+    },
+    {
+      "opens": "07:30",
+      "closes": "18:00"
+    },
+    {
+      "opens": "07:30",
+      "closes": "18:00"
+    },
+    {
+      "opens": "07:30",
+      "closes": "18:00"
+    },
+    {
+      "opens": "07:30",
+      "closes": "18:00"
+    },
+    {
+      "opens": "07:30",
+      "closes": "18:00"
+    },
+    {
+      "opens": "07:30",
+      "closes": "18:00"
+    }
+  ],
+  "preparationMinutes": 10,
+  "theme": {
+    "palette": {
+      "background": "#eef1f4",
+      "surface": "#ffffff",
+      "text": "#1d2a38",
+      "mutedText": "#566474",
+      "primary": "#2f4d6b",
+      "onPrimary": "#ffffff",
+      "accent": "#c98f5a"
+    },
+    "motion": {
+      "entrance": "rise",
+      "loading": "cup",
+      "addToCart": "splash",
+      "ambient": "steam",
+      "tempo": 1.4
+    }
+  },
+  "sampleMenu": [
+    {
+      "name": "Hand drip",
+      "description": "Single origin, poured to order",
+      "category": "Coffee",
+      "price": 650,
+      "cost": 140
+    },
+    {
+      "name": "Flat white",
+      "description": "Double shot, silky whole milk",
+      "category": "Coffee",
+      "price": 620,
+      "cost": 160
+    },
+    {
+      "name": "Cold brew",
+      "description": "Steeped for 18 hours, over ice",
+      "category": "Coffee",
+      "price": 580,
+      "cost": 110
+    },
+    {
+      "name": "Hojicha latte",
+      "description": "Roasted green tea and oat milk",
+      "category": "Tea",
+      "price": 680,
+      "cost": 190
+    },
+    {
+      "name": "Egg sando",
+      "description": "Soft milk bread, jammy egg",
+      "category": "Kitchen",
+      "price": 780,
+      "cost": 290
+    },
+    {
+      "name": "Yuzu pound cake",
+      "description": "Thick slice, sharp glaze",
+      "category": "Kitchen",
+      "price": 480,
+      "cost": 150
+    }
+  ]
+}

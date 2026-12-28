@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm build:packages && pnpm --parallel --filter @sammy/api --filter @sammy/storefront dev",
+    "dev:full": "set -a && . ./.env && set +a && pnpm dev",
     "build": "pnpm -r build",
     "build:packages": "pnpm --filter './packages/*' build",
     "typecheck": "pnpm build:packages && pnpm -r --parallel typecheck && tsc -p scripts",

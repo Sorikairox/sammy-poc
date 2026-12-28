@@ -19,7 +19,11 @@ function required(name: string): string {
 
 const slug = required("TENANT_SLUG")
 
+// Read by src/api/platform. Checked here so that an instance never starts without it.
+required("PLATFORM_TOKEN")
+
 module.exports = defineConfig({
+  modules: [{ resolve: "./src/modules/platform" }],
   projectConfig: {
     databaseUrl: required("DATABASE_URL"),
     // Tenant isolation: every instance only ever sees its own PostgreSQL schema.

@@ -1,0 +1,94 @@
+import {
+  SUGGESTED_COMMISSION_RATE_BPS,
+  toMinorUnits,
+} from "@sammy/commission"
+import type { ExecArgs } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import {
+  createProductCategoriesWorkflow,
+  createProductsWorkflow,
+} from "@medusajs/medusa/core-flows"
+import { getShop } from "../lib/shop"
+import { setProductCommissionWorkflow } from "../workflows/set-product-commission"
+
+type SampleItem = {
+  name: string
+  description: string
+  category: string
+  price: number
+  cost: number
+}
+
+/** For trying a shop out: `pnpm tenant menu <slug>`. Does nothing once the shop has products. */
+export default async function addSampleMenu({ container }: ExecArgs) {
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const items: SampleItem[] = JSON.parse(process.env.SAMPLE_MENU ?? "[]")
+
+  const { data: products } = await query.graph({
+    entity: "product",
+    fields: ["id"],
+  })
+  if (products.length || !items.length) {
+    logger.info("Nothing to add: the shop has products, or its profile no sample menu.")
+    return
+  }
+
+  const shop = await getShop(container)
+  const { result: categories } = await createProductCategoriesWorkflow(
+    container
+  ).run({
+    input: {
+      product_categories: [...new Set(items.map((item) => item.category))].map(
+        (name) => ({ name, is_active: true })
+      ),
+    },
+  })
+  const { data: profiles } = await query.graph({
+    entity: "shipping_profile",
+    fields: ["id"],
+  })
+
+  for (const item of items) {
+    const {
+      result: [product],
+    } = await createProductsWorkflow(container).run({
+      input: {
+        products: [
+          {
+            title: item.name,
+            description: item.description,
+            status: "published",
+            shipping_profile_id: profiles[0].id,
+            category_ids: categories
+              .filter(({ name }) => name === item.category)
+              .map(({ id }) => id),
+            sales_channels: [{ id: shop.salesChannelId }],
+            options: [{ title: "Size", values: ["Regular"] }],
+            variants: [
+              {
+                title: "Regular",
+                options: { Size: "Regular" },
+                manage_inventory: false,
+                prices: [{ currency_code: shop.currency, amount: item.price }],
+              },
+            ],
+          },
+        ],
+      },
+    })
+    await setProductCommissionWorkflow(container).run({
+      input: {
+        product_id: product.id,
+        rate_bps: SUGGESTED_COMMISSION_RATE_BPS,
+        costs: [
+          {
+            variant_id: product.variants[0].id,
+            cost: toMinorUnits(item.cost, shop.currency),
+          },
+        ],
+      },
+    })
+  }
+  logger.info(`Added ${items.length} items to the menu.`)
+}

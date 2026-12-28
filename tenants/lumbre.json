@@ -1,0 +1,93 @@
+{
+  "slug": "lumbre",
+  "name": "Taqueria Lumbre",
+  "currency": "USD",
+  "country": "US",
+  "taxRate": 9.75,
+  "tagline": "Straight off the coals",
+  "timeZone": "America/Los_Angeles",
+  "pickupAddress": "418 Alameda Street, Los Angeles",
+  "openingWeek": [
+    {
+      "opens": "11:00",
+      "closes": "21:00"
+    },
+    null,
+    {
+      "opens": "11:00",
+      "closes": "22:00"
+    },
+    {
+      "opens": "11:00",
+      "closes": "22:00"
+    },
+    {
+      "opens": "11:00",
+      "closes": "22:00"
+    },
+    {
+      "opens": "11:00",
+      "closes": "23:30"
+    },
+    {
+      "opens": "11:00",
+      "closes": "23:30"
+    }
+  ],
+  "preparationMinutes": 20,
+  "theme": {
+    "palette": {
+      "background": "#1c1114",
+      "surface": "#2b1a1e",
+      "text": "#fbeee4",
+      "mutedText": "#c9aba0",
+      "primary": "#ff7a3d",
+      "onPrimary": "#1c1114",
+      "accent": "#ffc94d"
+    },
+    "motion": {
+      "entrance": "pop",
+      "loading": "flame",
+      "addToCart": "sparks",
+      "ambient": "embers",
+      "tempo": 0.7
+    }
+  },
+  "sampleMenu": [
+    {
+      "name": "Al pastor",
+      "description": "Charred pineapple, salsa roja",
+      "category": "Tacos",
+      "price": 4.75,
+      "cost": 1.65
+    },
+    {
+      "name": "Carne asada",
+      "description": "Mesquite skirt steak, onion, cilantro",
+      "category": "Tacos",
+      "price": 5.5,
+      "cost": 2.3
+    },
+    {
+      "name": "Rajas con crema",
+      "description": "Blistered poblano, sweet corn",
+      "category": "Tacos",
+      "price": 4.25,
+      "cost": 1.2
+    },
+    {
+      "name": "Elote",
+      "description": "Grilled corn, cotija, lime",
+      "category": "Sides",
+      "price": 6,
+      "cost": 1.75
+    },
+    {
+      "name": "Horchata",
+      "description": "Rice, cinnamon, a little vanilla",
+      "category": "Drinks",
+      "price": 4.5,
+      "cost": 0.7
+    }
+  ]
+}

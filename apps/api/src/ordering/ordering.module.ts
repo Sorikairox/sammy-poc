@@ -4,9 +4,12 @@ import { CatalogModule } from "../catalog/catalog.module.js";
 import { CommissionLedger } from "../commission/application/commission-ledger.port.js";
 import { CommissionModule } from "../commission/commission.module.js";
 import { Clock, SystemClock } from "../shared/clock.port.js";
+import type { MedusaClient } from "../shared/medusa/medusa-client.js";
+import { MEDUSA } from "../shared/medusa/medusa.module.js";
 import { OrdersController } from "./adapters/http/orders.controller.js";
 import { InMemoryOrderRepository } from "./adapters/in-memory/in-memory-order-repository.js";
 import { InMemoryPaymentGateway } from "./adapters/in-memory/in-memory-payment-gateway.js";
+import { MedusaOrderRepository } from "./adapters/medusa/medusa-order-repository.js";
 import { OrderRepository } from "./application/order-repository.port.js";
 import { PaymentGateway } from "./application/payment-gateway.port.js";
 import { PlaceOrder } from "./application/place-order.js";
@@ -16,7 +19,12 @@ import { PlaceOrder } from "./application/place-order.js";
   controllers: [OrdersController],
   providers: [
     { provide: Clock, useFactory: () => new SystemClock() },
-    { provide: OrderRepository, useFactory: () => new InMemoryOrderRepository() },
+    {
+      provide: OrderRepository,
+      inject: [MEDUSA],
+      useFactory: (medusa: MedusaClient | null) =>
+        medusa ? new MedusaOrderRepository(medusa) : new InMemoryOrderRepository(),
+    },
     { provide: PaymentGateway, useFactory: () => new InMemoryPaymentGateway() },
     {
       provide: PlaceOrder,

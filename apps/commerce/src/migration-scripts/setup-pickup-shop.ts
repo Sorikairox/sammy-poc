@@ -38,6 +38,8 @@ export default async function setupPickupShop({
   const currency = required("TENANT_CURRENCY").toLowerCase()
   const country = required("TENANT_COUNTRY").toLowerCase()
 
+  const taxRate = Number(required("TENANT_TAX_RATE"))
+
   const link = container.resolve(ContainerRegistrationKeys.LINK)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const fulfillment = container.resolve(Modules.FULFILLMENT)
@@ -64,7 +66,15 @@ export default async function setupPickupShop({
       stores: [
         {
           name,
-          supported_currencies: [{ currency_code: currency, is_default: true }],
+          // Menu prices are what buyers pay. Medusa keeps this per currency and
+          // per region: which one counts depends on how a price was entered.
+          supported_currencies: [
+            {
+              currency_code: currency,
+              is_default: true,
+              is_tax_inclusive: true,
+            },
+          ],
           default_sales_channel_id: salesChannel.id,
         },
       ],
@@ -78,13 +88,20 @@ export default async function setupPickupShop({
           name,
           currency_code: currency,
           countries: [country],
+          is_tax_inclusive: true,
           payment_providers: ["pp_system_default"],
         },
       ],
     },
   })
   await createTaxRegionsWorkflow(container).run({
-    input: [{ country_code: country, provider_id: "tp_system" }],
+    input: [
+      {
+        country_code: country,
+        provider_id: "tp_system",
+        default_tax_rate: { name: "Sales tax", code: "default", rate: taxRate },
+      },
+    ],
   })
 
   const {

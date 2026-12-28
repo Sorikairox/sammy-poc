@@ -8,6 +8,8 @@ White-label online ordering for restaurants and cafes. Every shop (tenant) gets 
 - `apps/commerce`: Medusa. One codebase, one running instance per tenant.
 - `apps/storefront`: React (Vite, Tailwind v4). One build for all shops.
 - `packages/contracts`: HTTP types and Zod schemas shared by the API and the storefront. Public to buyers.
+- `packages/commission`: tax, margin, commission, card fees. Shared by the API and Medusa, never by the storefront.
+- `tenants/<slug>.json`: a shop's profile, read when it is provisioned.
 - `scripts/tenant.ts`: provisions and runs tenants' Medusa instances.
 
 TypeScript only. `README.md` has the commands.
@@ -19,14 +21,20 @@ TypeScript only. `README.md` has the commands.
 - Every port method that touches a shop's data takes the tenant's id.
 - Each tenant has its own PostgreSQL schema (`tenant_<slug>`) and its own JWT and cookie secrets. Never share secrets: Medusa would accept one shop's admin in another's instance.
 - Medusa's migrations are not safe for several schemas in one database by themselves. `scripts/tenant-schema.ts` explains and works around it. After a Medusa upgrade, provision two tenants in an empty database to check.
+- Shops' data (menu, orders) lives in their own schema, behind their Medusa. The `platform` schema holds what is the platform's: tenants, buyers, sessions, commission.
+- The API calls Medusa's `/platform` routes with a token per tenant. Its secret is not the one behind Medusa's logins, and must stay separate.
+- Generate Medusa migrations with `pnpm tenant generate <slug> <module>` only. Medusa's own command writes that tenant's schema into the migration, for every tenant.
 - Buyers are the exception: one account works in every shop, so `identity` has no tenant.
 
 **Commission**
-- 5% of profit (price minus cost), over the whole order, never below zero. See `apps/api/src/commission/domain`.
-- Every menu item needs a cost. Never treat a missing cost as zero: it would charge the shop on its sales price.
+- A percentage of the margin after tax: price without tax, minus cost. Card fees don't lower it. See `packages/commission`.
+- Each product has its own rate, which the shop chooses: 5% suggested, 3% at least. Medusa and the API both check it.
+- A product sold at a loss pays nothing and doesn't lower the commission on others.
+- Menu prices include tax.
+- Every menu item needs a cost. Never treat a missing cost as zero: it would charge the shop on its sales price. An item without one stays off the menu.
 - Costs, profit and commission never reach buyers. Map API responses field by field.
 
-**Money** is an integer in the currency's minor unit (JPY has none). Medusa stores decimal amounts, so its adapter has to convert.
+**Money** is an integer in the currency's minor unit (JPY has none). Medusa stores decimal amounts: `apps/commerce/src/lib` converts, so nothing outside Medusa sees them.
 
 **Themes** are data (`ShopResponse.theme`). Components use the tokens in `styles.css`, never a literal color or duration. Respect `prefers-reduced-motion`. Each shop picks its animations by name (`theme.motion`):
 
@@ -44,7 +52,7 @@ Dependencies point inwards: `adapters` -> `application` -> `domain`. `pnpm lint`
 - **Storefront**: `domain/`, `application/ports.ts`, `adapters/`, `ui/`. Only `main.tsx` picks adapters.
 - **Medusa** keeps its own structure (module, workflow, route), as its skills describe.
 
-For anything new: write the port and its in-memory adapter first, then the real adapter (PostgreSQL, Stripe, Medusa, HTTP). Keep the in-memory one for tests.
+For anything new: write the port and its in-memory adapter first, then the real adapter (PostgreSQL, Stripe, Medusa, HTTP). Keep the in-memory one for tests, and run both through `apps/api/test/adapters.spec.ts`. `DATABASE_URL` decides which ones the API uses.
 
 ## Skills
 

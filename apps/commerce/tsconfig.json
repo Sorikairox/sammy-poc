@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2021",
     "esModuleInterop": true,
-    "module": "Node16",
+    "module": "node20",
     "moduleResolution": "Node16",
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
@@ -20,7 +20,10 @@
     "strict": true
   },
   "ts-node": {
-    "swc": true
+    "swc": true,
+    // It doesn't know node20, which the type checker needs to accept that
+    // CommonJS code requires an ES module (@sammy/commission).
+    "compilerOptions": { "module": "Node16" }
   },
   "include": [
     "**/*",
@@ -28,6 +31,7 @@
   ],
   "exclude": [
     "node_modules",
+    "src/admin",
     ".medusa/server",
     ".medusa/admin",
     ".cache",
