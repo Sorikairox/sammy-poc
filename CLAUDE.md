@@ -28,7 +28,13 @@ TypeScript only. `README.md` has the commands.
 
 **Money** is an integer in the currency's minor unit (JPY has none). Medusa stores decimal amounts, so its adapter has to convert.
 
-**Themes** are data (`ShopResponse.theme`). Components use the tokens in `styles.css`, never a literal color or duration. Respect `prefers-reduced-motion`. New animations: add the name to `packages/contracts` and `tenancy/domain/theme.ts`, and the keyframes to `styles.css`.
+**Themes** are data (`ShopResponse.theme`). Components use the tokens in `styles.css`, never a literal color or duration. Respect `prefers-reduced-motion`. Each shop picks its animations by name (`theme.motion`):
+
+- `loading` (e.g. a coffee cup filling up): `ui/animations/Loader.tsx`. Use `Loader` or `PageLoader` for every wait.
+- `addToCart` (button press): `ui/animations/AddToCart.tsx`.
+- `entrance`, `ambient` and `tempo`: `styles.css`, `ui/Ambient.tsx`.
+
+To add one, add its name to `packages/contracts` and `tenancy/domain/theme.ts`; the compiler then points at what is missing. Keyframes go in `styles.css`.
 
 ## Hexagonal architecture
 

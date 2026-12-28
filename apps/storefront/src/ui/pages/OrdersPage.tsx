@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { formatDay, formatMoney, formatTime } from "../../domain/format";
 import { AccountForm } from "../AccountForm";
+import { PageLoader } from "../animations/Loader";
 import { useGateways, useShop } from "../gateways";
 import { PageLayout } from "../PageLayout";
 
@@ -23,7 +24,7 @@ export function OrdersPage() {
     },
   });
 
-  if (buyer.isPending) return null;
+  if (buyer.isPending) return <PageLoader label="Loading your orders" />;
   if (!buyer.data) {
     return (
       <PageLayout title="Sign in to see your orders">
@@ -33,6 +34,7 @@ export function OrdersPage() {
   }
   return (
     <PageLayout title="Your orders">
+      {orders.isPending && <PageLoader label="Loading your orders" />}
       {orders.isError && <p role="alert">Your orders didn't load. Reload the page to try again.</p>}
       {orders.data?.length === 0 && <p>You haven't ordered from {shop.name} yet.</p>}
       <ul>

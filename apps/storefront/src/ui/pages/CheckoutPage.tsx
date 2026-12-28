@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { totalOf } from "../../domain/basket";
 import { formatDay, formatMoney, formatTime } from "../../domain/format";
 import { AccountForm } from "../AccountForm";
+import { Loader, PageLoader } from "../animations/Loader";
 import { useBasket } from "../basket";
 import { messageFor, useGateways, useShop } from "../gateways";
 import { OrderLines } from "../OrderLines";
@@ -52,6 +53,7 @@ export function CheckoutPage() {
   const total = totalOf(basket);
   return (
     <PageLayout title="When will you pick it up?">
+      {slots.isPending && <PageLoader label="Loading pickup times" />}
       {slots.isError && <p role="alert">Pickup times didn't load. Reload the page to try again.</p>}
       {slots.data?.length === 0 && <p>{shop.name} isn't taking orders at the moment.</p>}
       {pickupAt && (
@@ -102,7 +104,11 @@ export function CheckoutPage() {
               disabled={!pickupAt || place.isPending}
               onClick={() => pickupAt && place.mutate(pickupAt)}
             >
-              Place order, {formatMoney(total, shop.currency)}
+              {place.isPending ? (
+                <Loader label="Placing your order" size="size-9" />
+              ) : (
+                `Place order, ${formatMoney(total, shop.currency)}`
+              )}
             </button>
           </>
         ) : (

@@ -1,5 +1,6 @@
 import type { MenuItemResponse } from "@sammy/contracts";
 import { quantityOf } from "../domain/basket";
+import { AddToCartButton } from "./animations/AddToCart";
 import { useBasket } from "./basket";
 
 const round = "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full";
@@ -15,19 +16,18 @@ export function Quantity({ item }: { item: MenuItemResponse }) {
           <button type="button" className={round} aria-label={`Remove one ${item.name}`} onClick={() => change(item, -1)}>
             <Sign />
           </button>
-          <span key={quantity} className="feedback w-7 text-center font-bold tabular-nums">
+          <span key={quantity} className="bump w-7 text-center font-bold tabular-nums">
             {quantity}
           </span>
         </>
       )}
-      <button
-        type="button"
-        className={`${round} ${quantity > 0 ? "" : "bg-primary text-on-primary"}`}
-        aria-label={`Add ${item.name}`}
-        onClick={() => change(item, 1)}
+      <AddToCartButton
+        label={`Add ${item.name}`}
+        className={`${round} bg-primary text-on-primary`}
+        onPress={() => change(item, 1)}
       >
         <Sign plus />
-      </button>
+      </AddToCartButton>
     </div>
   );
 }

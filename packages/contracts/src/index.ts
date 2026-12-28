@@ -27,8 +27,10 @@ export type Palette = z.infer<typeof paletteSchema>;
 export const motionSchema = z.object({
   /** How content arrives on screen. */
   entrance: z.enum(["fade", "rise", "pop", "unfold"]),
-  /** What an item does when it is added to the basket. */
-  feedback: z.enum(["pulse", "bounce", "wobble"]),
+  /** Shown while something loads: a coffee cup filling up, flames, or plain dots. */
+  loading: z.enum(["cup", "flame", "dots"]),
+  /** Played when the add-to-cart button is pressed. */
+  addToCart: z.enum(["splash", "sparks", "bounce"]),
   /** Background scene behind the shop's name. */
   ambient: z.enum(["none", "steam", "embers", "petals"]),
   /** Multiplies every duration: 0.5 is twice as fast, 2 is twice as slow. */

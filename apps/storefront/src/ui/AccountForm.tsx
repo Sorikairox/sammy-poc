@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Loader } from "./animations/Loader";
 import { messageFor, useGateways } from "./gateways";
 
 /** One account works in every shop on the platform, so returning buyers may be new to this one. */
@@ -55,7 +56,7 @@ export function AccountForm() {
       )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <button className="button" disabled={submit.isPending}>
-          {isNew ? "Create account" : "Sign in"}
+          {submit.isPending ? <Loader label="One moment" size="size-9" /> : isNew ? "Create account" : "Sign in"}
         </button>
         <button
           type="button"

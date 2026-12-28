@@ -19,7 +19,7 @@ export const demoShops: Record<string, { shop: ShopResponse; menu: MenuItemRespo
           onPrimary: "#ffffff",
           accent: "#c98f5a",
         },
-        motion: { entrance: "rise", feedback: "pulse", ambient: "steam", tempo: 1.4 },
+        motion: { entrance: "rise", loading: "cup", addToCart: "splash", ambient: "steam", tempo: 1.4 },
       },
     },
     menu: [
@@ -49,7 +49,7 @@ export const demoShops: Record<string, { shop: ShopResponse; menu: MenuItemRespo
           onPrimary: "#1c1114",
           accent: "#ffc94d",
         },
-        motion: { entrance: "pop", feedback: "wobble", ambient: "embers", tempo: 0.7 },
+        motion: { entrance: "pop", loading: "flame", addToCart: "sparks", ambient: "embers", tempo: 0.7 },
       },
     },
     menu: [

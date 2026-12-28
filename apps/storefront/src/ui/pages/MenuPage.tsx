@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { countOf, totalOf } from "../../domain/basket";
 import { formatMoney } from "../../domain/format";
 import { Ambient } from "../Ambient";
+import { PageLoader } from "../animations/Loader";
 import { useBasket } from "../basket";
 import { useGateways, useShop } from "../gateways";
 import { Quantity } from "../Quantity";
@@ -11,7 +12,7 @@ import { Quantity } from "../Quantity";
 export function MenuPage() {
   const shop = useShop();
   const gateways = useGateways();
-  const { data: items = [], isError } = useQuery({ queryKey: ["menu"], queryFn: () => gateways.shop.menu() });
+  const { data: items = [], isPending, isError } = useQuery({ queryKey: ["menu"], queryFn: () => gateways.shop.menu() });
   const categories = Map.groupBy(items, (item) => item.category);
   let order = 0;
 
@@ -38,6 +39,7 @@ export function MenuPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-5 pb-36">
+        {isPending && <PageLoader label="Loading the menu" />}
         {isError && <p role="alert">The menu didn't load. Reload the page to try again.</p>}
         {[...categories].map(([category, group]) => (
           <section key={category} className="border-text grid border-t-2 pt-4 pb-10 sm:grid-cols-[10rem_1fr]">
@@ -80,7 +82,7 @@ function BasketBar() {
       {count > 0 && (
         <Link className="button enter pointer-events-auto mx-auto flex min-h-14 max-w-3xl justify-between shadow-xl" to="/checkout">
           <span>Choose a pickup time</span>
-          <span key={count} className="feedback tabular-nums">
+          <span key={count} className="bump tabular-nums">
             {formatMoney(totalOf(basket), currency)}
           </span>
         </Link>

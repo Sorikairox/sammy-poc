@@ -49,4 +49,5 @@ pnpm tenant dev kumo --port 9001       # admin at http://localhost:9001/app
 1. HTTP adapter for the storefront (`apps/storefront/src/adapters`), with `/api` proxied so that `Host` is kept.
 2. PostgreSQL adapters for tenants, buyers, sessions, orders and commission.
 3. Medusa adapter for the menu and orders. Medusa has no cost field, so it needs one per variant for the commission.
-4. Stripe adapter. `PaymentGateway` already passes the commission as `platformFee`.
+4. A way for shop owners to sign in and edit their theme. Until then, themes are set in the demo data.
+5. Stripe adapter. `PaymentGateway` already passes the commission as `platformFee`.

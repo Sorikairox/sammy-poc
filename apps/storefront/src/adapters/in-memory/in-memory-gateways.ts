@@ -7,6 +7,22 @@ const QUARTER_HOUR = 15 * 60_000;
 /** "kumo.localhost" is the shop "kumo". */
 const slugFrom = (hostname: string) => hostname.split(".")[0];
 
+/** Makes every call take a while, as a network would, so loading animations can be seen. */
+export function withLatency(gateways: Gateways, milliseconds: number): Gateways {
+  const slow = <T extends object>(gateway: T): T =>
+    new Proxy(gateway, {
+      get: (target, name) => {
+        const method = Reflect.get(target, name);
+        if (typeof method !== "function") return method;
+        return async (...args: unknown[]) => {
+          await new Promise((resolve) => setTimeout(resolve, milliseconds));
+          return method.apply(target, args);
+        };
+      },
+    });
+  return { shop: slow(gateways.shop), account: slow(gateways.account), orders: slow(gateways.orders) };
+}
+
 /** A whole backend in the page's memory. Reloading the page forgets everything. */
 export function createInMemoryGateways(hostname: string, now = () => new Date()): Gateways {
   const demo = demoShops[slugFrom(hostname)];

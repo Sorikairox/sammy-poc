@@ -2,6 +2,7 @@ import type { OrderStatus } from "@sammy/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { formatDay, formatTime } from "../../domain/format";
+import { PageLoader } from "../animations/Loader";
 import { useGateways, useShop } from "../gateways";
 import { OrderLines } from "../OrderLines";
 import { PageLayout } from "../PageLayout";
@@ -19,7 +20,7 @@ export function OrderPage() {
   const gateways = useGateways();
   const { data: order, isPending } = useQuery({ queryKey: ["orders", id], queryFn: () => gateways.orders.get(id) });
 
-  if (isPending) return null;
+  if (isPending) return <PageLoader label="Loading your order" />;
   if (!order) {
     return (
       <PageLayout title="We can't find this order">

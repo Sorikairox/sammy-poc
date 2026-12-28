@@ -12,7 +12,8 @@ export interface Palette {
 
 export interface Motion {
   entrance: "fade" | "rise" | "pop" | "unfold";
-  feedback: "pulse" | "bounce" | "wobble";
+  loading: "cup" | "flame" | "dots";
+  addToCart: "splash" | "sparks" | "bounce";
   ambient: "none" | "steam" | "embers" | "petals";
   tempo: number;
 }
