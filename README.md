@@ -14,7 +14,13 @@ pnpm dev
 - Storefronts: http://kumo.localhost:5173 and http://lumbre.localhost:5173
 - API: http://kumo.localhost:3000/api/shop, `/api/menu`, `/api/pickup-slots`
 
-Both run on in-memory adapters, so they need no database, forget everything on restart, and are not connected to each other yet. The API refuses to start with `NODE_ENV=production` until sessions have a real store.
+The storefront calls the API through `/api` on its own address. The API runs on in-memory adapters: it needs no database and forgets everything on restart. It refuses to start with `NODE_ENV=production` until sessions have a real store.
+
+To work on the storefront without the API, run it on its own in-memory adapter:
+
+```sh
+VITE_GATEWAYS=in-memory pnpm --filter @sammy/storefront dev
+```
 
 ```sh
 pnpm test
@@ -22,6 +28,8 @@ pnpm lint
 pnpm typecheck
 pnpm build
 ```
+
+In production, serve `apps/storefront/dist` and proxy `/api` to the API on the same address, keeping the original `Host`.
 
 ## Medusa tenants
 
@@ -46,8 +54,7 @@ pnpm tenant dev kumo --port 9001       # admin at http://localhost:9001/app
 
 ## What's next
 
-1. HTTP adapter for the storefront (`apps/storefront/src/adapters`), with `/api` proxied so that `Host` is kept.
-2. PostgreSQL adapters for tenants, buyers, sessions, orders and commission.
-3. Medusa adapter for the menu and orders. Medusa has no cost field, so it needs one per variant for the commission.
-4. A way for shop owners to sign in and edit their theme. Until then, themes are set in the demo data.
-5. Stripe adapter. `PaymentGateway` already passes the commission as `platformFee`.
+1. PostgreSQL adapters for tenants, buyers, sessions, orders and commission.
+2. Medusa adapter for the menu and orders. Medusa has no cost field, so it needs one per variant for the commission.
+3. A way for shop owners to sign in and edit their theme. Until then, themes are set in the demo data.
+4. Stripe adapter. `PaymentGateway` already passes the commission as `platformFee`.

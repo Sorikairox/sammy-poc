@@ -2,13 +2,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
+import { createHttpGateways } from "./adapters/http/http-gateways";
 import { createInMemoryGateways, withLatency } from "./adapters/in-memory/in-memory-gateways";
 import { App } from "./ui/App";
 import { GatewaysContext } from "./ui/gateways";
 import "./ui/styles.css";
 
 // The composition root: the only place that knows which adapters are in use.
-const gateways = withLatency(createInMemoryGateways(location.hostname), 1200);
+const gateways =
+  import.meta.env.VITE_GATEWAYS === "in-memory"
+    ? withLatency(createInMemoryGateways(location.hostname), 1200)
+    : createHttpGateways();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

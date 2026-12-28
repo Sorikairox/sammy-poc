@@ -36,8 +36,11 @@ export function CheckoutPage() {
       await navigate(`/orders/${order.id}`, { replace: true });
       clear();
     },
-    // The time may have passed while the buyer was deciding.
-    onError: () => queryClient.invalidateQueries({ queryKey: ["pickup-slots"] }),
+    // The time may have passed, or the session ended, while the buyer was deciding.
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: ["pickup-slots"] });
+      void queryClient.invalidateQueries({ queryKey: ["buyer"] });
+    },
   });
 
   if (basket.length === 0) {
