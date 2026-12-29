@@ -6,7 +6,9 @@
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",
+    "dev:manager": "tsc -p tsconfig.manager.json && exec node --enable-source-maps dist-manager/manager.js",
     "start": "node dist/main.js",
+    "start:manager": "node dist/manager.js",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

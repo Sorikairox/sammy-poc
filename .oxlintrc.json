@@ -2,7 +2,7 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "jsx-a11y", "import", "unicorn", "oxc"],
   "categories": { "correctness": "error" },
-  "ignorePatterns": ["**/dist/**", "**/.medusa/**"],
+  "ignorePatterns": ["**/dist/**", "**/dist-manager/**", "**/.medusa/**"],
   "overrides": [
     {
       "files": ["apps/api/src/*/domain/**", "apps/api/src/*/application/**"],

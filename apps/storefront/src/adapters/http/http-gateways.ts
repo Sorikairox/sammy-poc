@@ -9,7 +9,7 @@ import type {
 import { GatewayError, type Gateways, type PaymentForm, type PaymentFormRequest } from "../../application/ports";
 
 /** Errors the API words for buyers name one of these. Everything else is technical. */
-const BUYER_ERRORS = ["not-found", "invalid", "conflict", "unauthorized"];
+const BUYER_ERRORS = ["not-found", "invalid", "conflict", "unauthorized", "closed"];
 
 class HttpError extends Error {
   constructor(

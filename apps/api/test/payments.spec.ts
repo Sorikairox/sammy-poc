@@ -16,7 +16,7 @@ import { platformToken } from "../src/shared/medusa/medusa-client.js";
 import { Clock } from "../src/shared/clock.port.js";
 import type { Database } from "../src/shared/postgres/database.js";
 import { demoTenants } from "../src/tenancy/adapters/in-memory/demo-tenants.js";
-import { PostgresTenantDirectory } from "../src/tenancy/adapters/postgres/postgres-tenant-directory.js";
+import { PostgresTenantRegistry } from "../src/tenancy/adapters/postgres/postgres-tenant-registry.js";
 import { fakeStripe } from "./fake-stripe.js";
 import { embeddedPostgres } from "./postgres.js";
 
@@ -37,8 +37,11 @@ const onboarding = (tenantId: string) => ({
 
 beforeAll(async () => {
   ({ database, close: closeDatabase } = await embeddedPostgres());
-  const directory = new PostgresTenantDirectory(database);
-  for (const tenant of demoTenants) await directory.register(tenant, "http://localhost:9001");
+  const registry = new PostgresTenantRegistry(database);
+  for (const tenant of demoTenants) {
+    await registry.register(tenant, "http://localhost:9001");
+    await registry.setRunning(tenant.id, true);
+  }
   stripe = await fakeStripe();
   const { hostname, port } = new URL(stripe.url);
   client = new Stripe("sk_test_x", { host: hostname, port, protocol: "http", maxNetworkRetries: 0 });

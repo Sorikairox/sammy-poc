@@ -9,6 +9,7 @@ import { CommissionLedger } from "../src/commission/application/commission-ledge
 import type { InMemoryPaymentGateway } from "../src/payments/adapters/in-memory/in-memory-payment-gateway.js";
 import { PaymentGateway } from "../src/payments/application/payment-gateway.port.js";
 import { Clock } from "../src/shared/clock.port.js";
+import { demoTenants } from "../src/tenancy/adapters/in-memory/demo-tenants.js";
 
 const KUMO = "kumo.localhost";
 const LUMBRE = "lumbre.localhost";
@@ -62,6 +63,19 @@ describe("Shops (e2e)", () => {
   it("answers 404 for a subdomain without a shop", async () => {
     await get("nobody.localhost", "/shop").expect(404);
     await get("localhost", "/menu").expect(404);
+  });
+
+  it("says so when a shop is stopped", async () => {
+    const [kumo] = demoTenants;
+    kumo.running = false;
+    try {
+      const { body } = await get(KUMO, "/shop").expect(503);
+      expect(body).toMatchObject({ error: "closed", message: expect.stringContaining("休止") });
+      await get(KUMO, "/menu").expect(503);
+      await get(LUMBRE, "/shop").expect(200);
+    } finally {
+      kumo.running = true;
+    }
   });
 
   it("uses one buyer account in every shop", async () => {

@@ -37,3 +37,19 @@ export const configSchema = z
   .refine((config) => config.NODE_ENV !== "production" || config.STRIPE_SECRET_KEY, {
     message: "Production needs Stripe: without it, shops would hand out orders nobody paid for",
   });
+
+/** For the manager, a process of its own: see `manager.ts`. */
+export const managerConfigSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  MANAGER_PORT: z.coerce.number().int().default(3100),
+  DATABASE_URL: z.string().min(1),
+  COMMERCE_MASTER_SECRET: z.string().min(16),
+  COMMERCE_PLATFORM_SECRET: z.string().min(16),
+  PLATFORM_DOMAIN: z.string().min(1).default("localhost"),
+  /** Where the shops' Medusas reach the API. */
+  PLATFORM_API_URL: z.url().default("http://localhost:3000"),
+  /** Where the API reaches this machine. */
+  INSTANCES_HOST: z.string().min(1).default("localhost"),
+  /** Where owners open their admin, such as https://{slug}-admin.example.com. By default, the instance's own port. */
+  ADMIN_URL: z.string().refine((url) => URL.canParse(url.replaceAll("{slug}", "x")), "Expected a URL").optional(),
+});

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
+import { GatewayError } from "../application/ports";
 import { createInMemoryGateways, withLatency } from "../adapters/in-memory/in-memory-gateways";
 import { App } from "./App";
 import { GatewaysContext } from "./gateways";
@@ -52,6 +53,22 @@ it.each([
 it("says so when the address belongs to no shop", async () => {
   open("nobody.localhost");
   await screen.findByRole("heading", { name: "お店が見つかりません" });
+});
+
+it("passes on that a shop is closed", async () => {
+  const gateways = createInMemoryGateways("kumo.localhost");
+  gateways.shop.get = () => Promise.reject(new GatewayError("休止しています"));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <GatewaysContext value={gateways}>
+        <MemoryRouter>
+          <App />
+        </MemoryRouter>
+      </GatewaysContext>
+    </QueryClientProvider>,
+  );
+  await screen.findByRole("heading", { name: "ただいまお休みしています" });
+  await screen.findByText("休止しています");
 });
 
 it("takes an order from the menu to the confirmation", async () => {

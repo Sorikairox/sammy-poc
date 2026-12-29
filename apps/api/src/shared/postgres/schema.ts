@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, index, integer, jsonb, pgSchema, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, integer, jsonb, pgSchema, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import type { OpeningWeek } from "../../tenancy/domain/tenant.js";
 import type { Theme } from "../../tenancy/domain/theme.js";
 
@@ -27,6 +27,8 @@ export const tenants = platform.table("tenant", {
   theme: jsonb().$type<Theme>().notNull(),
   /** Where the API reaches this shop's Medusa. */
   commerceUrl: text("commerce_url").notNull(),
+  /** Whether it should be running, which is what opens the shop to buyers. */
+  running: boolean().notNull().default(true),
 });
 
 /** The merchant account a shop is paid on. */

@@ -30,12 +30,17 @@ export interface Tenant {
   /** Shortest time between ordering and picking up. */
   preparationMinutes: number;
   theme: Theme;
+  /** A stopped shop has no menu and takes no orders. */
+  running: boolean;
 }
 
 export function createTenant(tenant: Tenant): Tenant {
   assertValidTheme(tenant.theme);
   return tenant;
 }
+
+/** Also the name of the PostgreSQL schema where the shop's Medusa keeps its data. */
+export const tenantIdOf = (slug: string): string => `tenant_${slug.replaceAll("-", "_")}`;
 
 /** "kumo.sammy.app:443" on "sammy.app" is "kumo". Anything else is no shop at all. */
 export function slugFromHost(host: string, platformDomain: string): string | null {

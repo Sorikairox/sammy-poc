@@ -11,7 +11,7 @@ function required(name: string): string {
   }
   if (!value) {
     throw new Error(
-      `${name} is not set. Start tenants with "pnpm tenant" from the repository root.`
+      `${name} is not set. Medusa is started by the manager: see "pnpm tenant" in README.md.`
     )
   }
   return value

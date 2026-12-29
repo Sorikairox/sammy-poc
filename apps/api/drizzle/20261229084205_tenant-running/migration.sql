@@ -1,0 +1,1 @@
+ALTER TABLE "platform"."tenant" ADD COLUMN "running" boolean DEFAULT true NOT NULL;

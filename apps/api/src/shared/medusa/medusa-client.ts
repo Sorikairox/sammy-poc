@@ -1,8 +1,8 @@
 import { createHmac } from "node:crypto";
 
 /**
- * What the API and one shop's Medusa recognize each other by. `scripts/tenant.ts`
- * derives the same one, and gives each instance only its own.
+ * What the API and one shop's Medusa recognize each other by. The
+ * manager derives the same one (`medusa-environment.ts`), and gives each instance only its own.
  */
 export const platformToken = (platformSecret: string, tenantId: string): string =>
   createHmac("sha256", platformSecret).update(tenantId).digest("base64url");

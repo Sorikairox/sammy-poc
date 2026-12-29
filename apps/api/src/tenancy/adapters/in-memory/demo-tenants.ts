@@ -13,6 +13,7 @@ export const demoTenants = [
     pickupAddress: "東京都江東区清澄2-14-6",
     openingWeek: every({ opens: "07:30", closes: "18:00" }),
     preparationMinutes: 10,
+    running: true,
     theme: {
       palette: {
         background: "#eef1f4",
@@ -44,6 +45,7 @@ export const demoTenants = [
       { opens: "11:00", closes: "23:30" },
     ],
     preparationMinutes: 20,
+    running: true,
     theme: {
       palette: {
         background: "#1c1114",

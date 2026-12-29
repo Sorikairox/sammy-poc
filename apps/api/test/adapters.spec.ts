@@ -11,16 +11,22 @@ import type { Database } from "../src/shared/postgres/database.js";
 import { buyers } from "../src/shared/postgres/schema.js";
 import { demoTenants } from "../src/tenancy/adapters/in-memory/demo-tenants.js";
 import type { TenantDirectory } from "../src/tenancy/application/tenant-directory.port.js";
+import type { TenantRegistry } from "../src/tenancy/application/tenant-registry.port.js";
+import { InMemoryTenantRegistry } from "../src/tenancy/adapters/in-memory/in-memory-tenant-registry.js";
 import { InMemoryTenantDirectory } from "../src/tenancy/adapters/in-memory/in-memory-tenant-directory.js";
 import { PostgresTenantDirectory } from "../src/tenancy/adapters/postgres/postgres-tenant-directory.js";
+import { PostgresTenantRegistry } from "../src/tenancy/adapters/postgres/postgres-tenant-registry.js";
 import { embeddedPostgres } from "./postgres.js";
 
 let database: Database;
 let close: () => Promise<void>;
 beforeAll(async () => {
   ({ database, close } = await embeddedPostgres());
-  const directory = new PostgresTenantDirectory(database);
-  for (const tenant of demoTenants) await directory.register(tenant, "http://localhost:9001");
+  const registry = new PostgresTenantRegistry(database);
+  for (const tenant of demoTenants) {
+    await registry.register(tenant, "http://localhost:9001");
+    await registry.setRunning(tenant.id, true);
+  }
 });
 afterAll(() => close());
 
@@ -39,6 +45,34 @@ describe.each(
   it("finds a shop by its slug, and only that", async () => {
     expect(await create().findBySlug("kumo")).toEqual(demoTenants[0]);
     expect(await create().findBySlug("nobody")).toBeNull();
+  });
+});
+
+describe.each(
+  adapters<TenantRegistry>(
+    () => new InMemoryTenantRegistry(),
+    () => new PostgresTenantRegistry(database),
+  ),
+)("TenantRegistry, %s", (_, create) => {
+  it("keeps a new shop closed, and an updated one as it was", async () => {
+    const registry = create();
+    const slug = `shop-${randomUUID().slice(0, 8)}`;
+    const tenant = { ...demoTenants[0], id: `tenant_${slug}`, slug };
+    const find = async () => (await registry.list()).find((shop) => shop.slug === slug);
+
+    await registry.register(tenant, "http://localhost:9005");
+    expect(await find()).toEqual({
+      id: tenant.id,
+      slug,
+      name: tenant.name,
+      commerceUrl: "http://localhost:9005",
+      running: false,
+    });
+    await registry.setRunning(tenant.id, true);
+    await registry.register({ ...tenant, name: "New name" }, "http://localhost:9006");
+    expect(await find()).toMatchObject({ name: "New name", commerceUrl: "http://localhost:9006", running: true });
+    await registry.setRunning(tenant.id, false);
+    expect((await find())?.running).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLayoutEffect } from "react";
 import { Link, Route, Routes } from "react-router";
+import { GatewayError } from "../application/ports";
 import { themeVariables } from "../domain/theme";
 import { BasketProvider } from "./basket";
 import { ShopContext, useGateways } from "./gateways";
@@ -11,7 +12,11 @@ import { OrdersPage } from "./pages/OrdersPage";
 
 export function App() {
   const gateways = useGateways();
-  const { data: shop, isPending, isError } = useQuery({ queryKey: ["shop"], queryFn: () => gateways.shop.get() });
+  const { data: shop, isPending, isError, error } = useQuery({
+    queryKey: ["shop"],
+    queryFn: () => gateways.shop.get(),
+    retry: (failures, reason) => failures < 3 && !(reason instanceof GatewayError),
+  });
 
   useLayoutEffect(() => {
     if (!shop) return;
@@ -22,6 +27,7 @@ export function App() {
   }, [shop]);
 
   if (isPending) return null;
+  if (error instanceof GatewayError) return <Notice title="ただいまお休みしています">{error.message}</Notice>;
   if (isError) return <Notice title="お店に接続できません">通信環境をご確認のうえ、ページを再読み込みしてください。</Notice>;
   if (!shop) {
     return (

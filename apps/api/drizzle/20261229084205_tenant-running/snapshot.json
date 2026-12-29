@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0abe7075-56de-444f-8266-782c0f542d7b",
+  "prevIds": [
+    "b8cb4a88-3342-4909-a50b-6590fb55ec7a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "platform",
+        "tenant",
+        "running"
+      ],
+      "writes": [
+        "s|col|platform.tenant.running",
+        "n|col|platform.tenant.running",
+        "e|col|platform.tenant.running"
+      ],
+      "reads": [
+        "n|tbl|platform.tenant",
+        "n|sch|platform"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "platform",
+        "table": "tenant",
+        "name": "running",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { Client } from "pg";
+import type { ClientBase } from "pg";
 
 /**
  * Prepares a PostgreSQL schema for one tenant's Medusa instance.
@@ -16,7 +16,7 @@ import type { Client } from "pg";
  * needs pg_trgm's operator class on the search_path, which holds only the
  * tenant's schema. Menus are small enough for the storefront to filter itself.
  */
-export async function prepareTenantSchema(client: Client, schema: string): Promise<void> {
+export async function prepareTenantSchema(client: ClientBase, schema: string): Promise<void> {
   const tenant = client.escapeIdentifier(schema);
 
   // An extension exists once per database. Left to Medusa, it would be installed

@@ -33,21 +33,32 @@ In production, serve `apps/storefront/dist` and proxy `/api` to the API on the s
 
 ## With PostgreSQL and Medusa
 
-Copy `.env.example` to `.env` and fill it in. Each shop is described by a file in `tenants/`. For each of `kumo` (port 9001) and `lumbre` (port 9002):
+Copy `.env.example` to `.env` and fill it in. Then:
 
 ```sh
-pnpm build                              # once
-pnpm tenant provision kumo --port 9001
-pnpm tenant menu kumo                   # optional: a sample menu
-pnpm tenant admin kumo --email owner@example.com --password <password>
-pnpm tenant dev kumo --port 9001        # admin at http://localhost:9001/app
+pnpm dev:full
 ```
 
-Then `pnpm dev:full` runs the API and the storefront on them.
+This runs the API, the storefront and the **manager**, which runs one Medusa per shop. Shops are described by files in `tenants/`. In another terminal:
+
+```sh
+pnpm tenant create kumo                 # sets it up, starts it and prints the admin's address
+pnpm tenant menu kumo                   # optional: a sample menu
+pnpm tenant admin kumo --email owner@example.com --password <password>
+
+pnpm tenant list                        # every shop, its address and how it is doing
+pnpm tenant stop kumo                   # buyers read that the shop is closed. Its data stays
+pnpm tenant start kumo
+pnpm tenant update kumo                 # after changing its profile, or upgrading
+```
+
+For a new shop, copy `tenants/kumo.json` to `tenants/<slug>.json`, change it and run `create`. A shop gets the first free port from 9001, or the one in `--port`, and keeps it.
 
 Shop owners set each product's cost and commission on its page in the Medusa admin, which shows what is left after our commission and Stripe's fee. A product without a cost, price or tax rate stays off the menu. Products are taxed at the reduced rate for food (8%). Give alcohol and goods the product type 標準税率（酒類・雑貨など） to tax them at 10%. Both rates are under Settings, Tax Regions. The admin opens on its dashboard. 在庫 lists every product with how many are left: press + or −, type a number, or press 売り切れにする to take it off the menu at once. New products start at zero. Orders take from the stock, and cancelling gives it back. 受け取りカウンター lists what is still to prepare or hand over by pickup time, with a button for each step. It refreshes every ten seconds, rings for each new paid order unless the device is muted, and leaves out orders more than seven days past their pickup time. The 準備完了 button on an order's page tells the buyer it is ready, and 受け取り済みにする means it was collected. Cancelling the pickup (受け取り #1) undoes the first.
 
-`provision` creates the tenant's schema, runs all migrations, sets the shop up for pickup and registers it with the API. Run it again to migrate the tenant after an upgrade, or to apply a changed profile (its theme, hours and address; currency, country and tax rates are only read the first time). Pass `--url` when Medusa doesn't run on localhost. In production, `pnpm build` once, then `pnpm tenant start <slug> --port <port>` for each tenant.
+`create` makes the shop's schema, runs all migrations, sets the shop up for pickup and opens it to buyers once its Medusa answers. `update` closes the shop for a moment to do the same. It applies the profile's theme, hours and address: currency, country and tax rates are only read the first time.
+
+The manager restarts a Medusa that crashes or stops answering, and when it starts, it brings back the shops that were running. It writes their logs to its own, after the shop's name. In production, run `pnpm build`, then `pnpm manager` on the machine for the Medusas. It must start before the API after an upgrade, because it migrates the platform's tables too. It only listens to its own machine, so run `pnpm tenant` there.
 
 The admin starts in Japanese. To use it in English, open the user menu, プロフィール設定, edit the profile and change 言語.
 
@@ -77,6 +88,18 @@ When a shop cancels an order in Medusa, the buyer automatically gets the full am
 | `PLATFORM_DOMAIN` | `localhost` | Shops live at `<slug>.<PLATFORM_DOMAIN>` |
 | `SESSION_COOKIE_DOMAIN` | none | Set it to the platform domain to share one sign-in between all shops |
 | `TRUST_PROXY` | `0` | Number of proxies in front of the API |
+
+## Manager settings
+
+It also needs `DATABASE_URL`, `COMMERCE_MASTER_SECRET` and `COMMERCE_PLATFORM_SECRET`. The API must not get the master secret.
+
+| Variable | Default | |
+| --- | --- | --- |
+| `MANAGER_PORT` | `3100` | On 127.0.0.1 only |
+| `PLATFORM_API_URL` | `http://localhost:3000` | Where the Medusas reach the API |
+| `INSTANCES_HOST` | `localhost` | Where the API reaches the Medusas. Used when a shop is created or updated |
+| `ADMIN_URL` | the Medusa's own port | Where owners open their admin, such as `https://{slug}-admin.example.com` |
+| `PLATFORM_DOMAIN` | `localhost` | The same as the API's |
 
 ## What's next
 

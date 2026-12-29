@@ -23,13 +23,4 @@ export class PostgresTenantDirectory extends TenantDirectory {
       .where(eq(tenants.id, tenantId));
     return row?.url ?? null;
   }
-
-  /** For provisioning. Registering a shop again updates it. */
-  async register(tenant: Tenant, commerceUrl: string): Promise<void> {
-    const { id, ...values } = { ...createTenant(tenant), commerceUrl };
-    await this.database
-      .insert(tenants)
-      .values({ id, ...values })
-      .onConflictDoUpdate({ target: tenants.id, set: values });
-  }
 }

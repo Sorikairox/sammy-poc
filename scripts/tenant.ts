@@ -1,28 +1,25 @@
 /**
- * Provisions and runs one Medusa instance per tenant.
+ * Manages the shops, each with a Medusa of its own. The manager does the work
+ * (apps/api/src/instances), so it has to be running: `pnpm dev:full` starts it.
  *
- *   pnpm tenant provision kumo --port 9001      (reads tenants/kumo.json)
- *   pnpm tenant menu      kumo                  (adds the profile's sample menu)
- *   pnpm tenant admin     kumo --email owner@example.com --password ...
- *   pnpm tenant dev       kumo --port 9001
- *   pnpm tenant start     kumo --port 9001      (after `pnpm build`)
- *   pnpm tenant generate  kumo platform         (a migration for a module of ours)
- *
- * All instances run the same code (apps/commerce) against the same database;
- * what separates them is their PostgreSQL schema and their secrets.
+ *   pnpm tenant list
+ *   pnpm tenant create   kumo [--port 9001]    (reads tenants/kumo.json)
+ *   pnpm tenant update   kumo                  (applies a changed profile, and an upgrade)
+ *   pnpm tenant stop     kumo
+ *   pnpm tenant start    kumo
+ *   pnpm tenant admin    kumo --email owner@example.com --password ...
+ *   pnpm tenant menu     kumo                  (adds the profile's sample menu)
+ *   pnpm tenant generate kumo platform         (a migration for a module of ours)
  */
-import { spawn, spawnSync } from "node:child_process";
-import { createHmac } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import pg from "pg";
-import { prepareTenantSchema } from "./tenant-schema.ts";
+import { managerToken, medusaEnvironment } from "../apps/api/src/instances/adapters/medusa/medusa-environment.ts";
 
 const root = join(import.meta.dirname, "..");
 const commerce = join(root, "apps/commerce");
-const platformCli = join(root, "apps/api/dist/cli.js");
-const medusaCli = join(commerce, "node_modules/.bin/medusa");
 
 if (existsSync(join(root, ".env"))) process.loadEnvFile(join(root, ".env"));
 
@@ -31,88 +28,66 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function required(value: string | undefined, name: string): string {
-  return value || fail(`Missing ${name}`);
-}
+const required = (value: string | undefined, name: string): string => value || fail(`Missing ${name}`);
 
+const USAGE = "Usage: pnpm tenant <list|create|update|start|stop|admin|menu|generate> <slug> [options]";
 const { positionals, values: options } = parseArgs({
   allowPositionals: true,
-  options: {
-    email: { type: "string" },
-    password: { type: "string" },
-    port: { type: "string" },
-    url: { type: "string" },
-  },
+  options: { email: { type: "string" }, password: { type: "string" }, port: { type: "string" } },
 });
 const [command, slug = "", ...rest] = positionals;
+if (command !== "list" && !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(slug)) fail(USAGE);
 
-// The slug is the subdomain. It also ends up in a schema name, hence the strict format.
-if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(slug) || slug.length > 40) {
-  fail("Usage: pnpm tenant <provision|menu|admin|dev|start|generate> <slug> [options]");
-}
-
-const databaseUrl = required(process.env.DATABASE_URL, "DATABASE_URL");
 const masterSecret = required(process.env.COMMERCE_MASTER_SECRET, "COMMERCE_MASTER_SECRET");
-const platformSecret = required(process.env.COMMERCE_PLATFORM_SECRET, "COMMERCE_PLATFORM_SECRET");
-const schema = `tenant_${slug.replaceAll("-", "_")}`;
+const manager = `http://127.0.0.1:${process.env.MANAGER_PORT ?? "3100"}/instances`;
 
-/**
- * Medusa trusts any token signed with its JWT secret. With a shared secret, an
- * admin of one tenant would be accepted by every other tenant's instance.
- */
-const secretFor = (purpose: string) =>
-  createHmac("sha256", masterSecret).update(`${purpose}:${slug}`).digest("base64url");
-
-/**
- * What the platform's API calls this tenant's instance with. The API holds the
- * secret behind it, so it is a separate one: the API can't sign admin logins.
- * `MedusaClient` in apps/api derives the same token.
- */
-const platformToken = createHmac("sha256", platformSecret).update(schema).digest("base64url");
-
-const port = options.port ?? "9000";
-const adminOrigin = `http://localhost:${port}`;
-
-function medusa(args: string[], extraEnv: Record<string, string> = {}, cwd = commerce): Promise<void> {
-  const child = spawn(medusaCli, args, {
-    cwd,
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      TENANT_SLUG: slug,
-      DATABASE_URL: databaseUrl,
-      DATABASE_SCHEMA: schema,
-      JWT_SECRET: secretFor("jwt"),
-      COOKIE_SECRET: secretFor("cookie"),
-      PLATFORM_TOKEN: platformToken,
-      // The API finds the shop by its subdomain, also when Medusa calls it.
-      PLATFORM_API_URL: process.env.PLATFORM_API_URL ?? "http://localhost:3000",
-      SHOP_HOST: `${slug}.${process.env.PLATFORM_DOMAIN ?? "localhost"}`,
-      ADMIN_URL: process.env.ADMIN_CORS?.split(",")[0] ?? adminOrigin,
-      STORE_CORS: process.env.STORE_CORS ?? `http://${slug}.localhost:5173`,
-      ADMIN_CORS: process.env.ADMIN_CORS ?? adminOrigin,
-      AUTH_CORS: process.env.AUTH_CORS ?? adminOrigin,
-      PORT: port,
-      ...extraEnv,
-    },
-  });
-  for (const signal of ["SIGINT", "SIGTERM"] as const) {
-    process.on(signal, () => child.kill(signal));
-  }
-  return new Promise((resolve, reject) => {
-    child.on("error", reject);
-    child.on("exit", (code, signal) =>
-      code === 0 || signal ? resolve() : reject(new Error(`medusa ${args[0]} exited with ${code}`)),
-    );
-  });
+interface Status {
+  slug: string;
+  name: string;
+  url: string | null;
+  state: string;
+  problem: string | null;
 }
 
-function run(file: string, args: string[]): void {
-  const { status } = spawnSync(process.execPath, [file, ...args], {
-    stdio: "inherit",
-    env: { ...process.env, DATABASE_URL: databaseUrl },
-  });
-  if (status !== 0) process.exit(status ?? 1);
+async function call(path = "", body?: object): Promise<Response> {
+  const response = await fetch(`${manager}${path}`, {
+    method: body ? "POST" : "GET",
+    headers: { authorization: `Bearer ${managerToken(masterSecret)}`, "content-type": "application/json" },
+    body: body && JSON.stringify(body),
+  }).catch(() => fail("The manager isn't running. Start it with `pnpm dev:full`, or `pnpm manager` in production."));
+  if (!response.ok) {
+    const { message } = (await response.json().catch(() => ({}))) as { message?: unknown };
+    fail(typeof message === "string" ? message : `${JSON.stringify(message) ?? "No details"} (${response.status})`);
+  }
+  return response;
+}
+
+const list = async (): Promise<Status[]> => (await call()).json() as Promise<Status[]>;
+
+/** Asks for it, then follows until it is done. */
+async function follow(path: string, body: object, wanted: string[]): Promise<void> {
+  await call(path, body);
+  let last = "";
+  for (;;) {
+    const shop = (await list()).find((candidate) => candidate.slug === slug);
+    if (!shop) fail(`${slug} is gone`);
+    if (shop.state !== last) console.log(`${slug}: ${shop.state}`);
+    last = shop.state;
+    if (shop.state === "failed" || shop.state === "restarting") fail(shop.problem ?? "It failed");
+    if (wanted.includes(shop.state)) {
+      if (shop.state === "running") console.log(`Admin: ${shop.url}/app`);
+      return;
+    }
+    await sleep(500);
+  }
+}
+
+const profilePath = join(root, "tenants", `${slug}.json`);
+function readProfile() {
+  if (!existsSync(profilePath)) fail(`Describe the shop in ${profilePath} first. See tenants/kumo.json.`);
+  const profile = JSON.parse(readFileSync(profilePath, "utf8"));
+  if (profile.slug !== slug) fail(`${profilePath} is about "${profile.slug}"`);
+  return profile;
 }
 
 /**
@@ -120,7 +95,7 @@ function run(file: string, args: string[]): void {
  * would then get its tables in that one tenant's schema. Without a name, they go
  * to the schema of the connection, which is the tenant's own.
  */
-function withoutSchema(migration: string): string {
+function withoutSchema(migration: string, schema: string): string {
   const statement = new RegExp(`(create|drop) schema if (not )?exists "${schema}"`);
   const lines = migration.split("\n").filter((line) => !statement.test(line));
   return lines.join("\n").replaceAll(`"${schema}".`, "");
@@ -133,68 +108,58 @@ function replaceInFiles(directory: string, extension: string, replace: (text: st
   }
 }
 
-const profilePath = join(root, "tenants", `${slug}.json`);
-function readProfile() {
-  if (!existsSync(profilePath)) fail(`Describe the shop in ${profilePath} first. See tenants/kumo.json.`);
-  return JSON.parse(readFileSync(profilePath, "utf8"));
+function generate(module: string): void {
+  const schema = `tenant_${slug.replaceAll("-", "_")}`;
+  const settings = {
+    databaseUrl: required(process.env.DATABASE_URL, "DATABASE_URL"),
+    masterSecret,
+    platformSecret: required(process.env.COMMERCE_PLATFORM_SECRET, "COMMERCE_PLATFORM_SECRET"),
+    platformDomain: "localhost",
+    apiUrl: "http://localhost:3000",
+  };
+  const directory = join(commerce, "src/modules", module, "migrations");
+  // The snapshot of the last migration, to compare with: committed without a tenant.
+  replaceInFiles(directory, ".json", (text) => text.replaceAll('"public"', `"${schema}"`));
+  const { status } = spawnSync(join(commerce, "node_modules/.bin/medusa"), ["db:generate", module], {
+    cwd: commerce,
+    stdio: "inherit",
+    env: medusaEnvironment(settings, { tenantId: schema, slug, port: 9000 }),
+  });
+  replaceInFiles(directory, ".json", (text) => text.replaceAll(`"${schema}"`, '"public"'));
+  replaceInFiles(directory, ".ts", (text) => withoutSchema(text, schema));
+  if (status !== 0) process.exit(status ?? 1);
 }
 
 switch (command) {
-  case "provision": {
-    const profile = readProfile();
-    if (!existsSync(platformCli)) fail("Run `pnpm build` first.");
-    if (typeof profile.taxRate !== "number") fail("The profile needs a taxRate, in percent. 0 is allowed.");
-    const tenant = {
-      TENANT_NAME: required(profile.name, "name"),
-      TENANT_CURRENCY: required(profile.currency, "currency"),
-      TENANT_COUNTRY: required(profile.country, "country"),
-      TENANT_TAX_RATE: String(profile.taxRate),
-      TENANT_STANDARD_TAX_RATE: String(profile.standardTaxRate ?? ""),
-    };
-    const client = new pg.Client({ connectionString: databaseUrl });
-    await client.connect();
-    try {
-      await prepareTenantSchema(client, schema);
-    } finally {
-      await client.end();
-    }
-    await medusa(["db:migrate"], tenant);
-    run(platformCli, ["migrate"]);
-    // Last: from here on, the shop is open to buyers.
-    run(platformCli, ["register", profilePath, options.url ?? `http://localhost:${port}`]);
-    console.log(`Tenant "${slug}" is ready in schema ${schema}.`);
+  case "list":
+    console.table((await list()).map(({ problem, ...shop }) => ({ ...shop, problem: problem?.split("\n")[0] ?? "" })));
     break;
-  }
-  case "menu":
-    await medusa(["exec", "./src/scripts/add-sample-menu.ts"], {
-      SAMPLE_MENU: JSON.stringify(readProfile().sampleMenu ?? []),
-    });
+  case "create":
+    await follow("", { profile: readProfile(), port: options.port ? Number(options.port) : undefined }, ["running"]);
     break;
-  case "generate": {
-    const module = required(rest[0], "the module's name");
-    const directory = join(commerce, "src/modules", module, "migrations");
-    // The snapshot of the last migration, to compare with: committed without a tenant.
-    replaceInFiles(directory, ".json", (text) => text.replaceAll('"public"', `"${schema}"`));
-    await medusa(["db:generate", module]);
-    replaceInFiles(directory, ".json", (text) => text.replaceAll(`"${schema}"`, '"public"'));
-    replaceInFiles(directory, ".ts", withoutSchema);
-    break;
-  }
-  case "admin":
-    await medusa([
-      "user",
-      "--email",
-      required(options.email, "--email"),
-      "--password",
-      required(options.password, "--password"),
-    ]);
-    break;
-  case "dev":
-    await medusa(["develop"]);
+  case "update":
+    await follow("/update", { profile: readProfile() }, ["running", "stopped"]);
     break;
   case "start":
-    await medusa(["start"], { NODE_ENV: "production" }, join(commerce, ".medusa/server"));
+    await follow(`/${slug}/start`, {}, ["running"]);
+    break;
+  case "stop":
+    await follow(`/${slug}/stop`, {}, ["stopped"]);
+    break;
+  case "admin":
+    await call(`/${slug}/admins`, {
+      email: required(options.email, "--email"),
+      password: required(options.password, "--password"),
+    });
+    console.log(`${options.email} can sign in to ${slug}'s admin.`);
+    break;
+  case "menu":
+    await call(`/${slug}/sample-menu`, { items: readProfile().sampleMenu ?? [] });
+    console.log(`${slug} has its sample menu.`);
+    break;
+  case "generate":
+    generate(required(rest[0], "the module's name"));
     break;
   default:
-    fail(`Unknown command "${command}"`);
+    fail(USAGE);
 }

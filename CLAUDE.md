@@ -11,8 +11,9 @@ Made for Japan first: everything buyers read is in Japanese, and prices are in y
 - `apps/storefront`: React (Vite, Tailwind v4). One build for all shops.
 - `packages/contracts`: HTTP types and Zod schemas shared by the API and the storefront. Public to buyers.
 - `packages/commission`: tax, margin, commission, card fees. Shared by the API and Medusa, never by the storefront.
-- `tenants/<slug>.json`: a shop's profile, read when it is provisioned.
-- `scripts/tenant.ts`: provisions and runs tenants' Medusa instances.
+- `apps/api/src/manager.ts`: a second NestJS process, private, which creates, starts and stops the tenants' Medusa instances (`src/instances`).
+- `tenants/<slug>.json`: a shop's profile, read when it is created or updated.
+- `scripts/tenant.ts`: `pnpm tenant`, the command line for the manager.
 
 TypeScript only. `README.md` has the commands.
 
@@ -22,9 +23,12 @@ TypeScript only. `README.md` has the commands.
 - The tenant comes from the request's subdomain and nothing else: no header, body or query parameter. Proxies must keep the original `Host`.
 - Every port method that touches a shop's data takes the tenant's id.
 - Each tenant has its own PostgreSQL schema (`tenant_<slug>`) and its own JWT and cookie secrets. Never share secrets: Medusa would accept one shop's admin in another's instance.
-- Medusa's migrations are not safe for several schemas in one database by themselves. `scripts/tenant-schema.ts` explains and works around it. After a Medusa upgrade, provision two tenants in an empty database to check.
+- Medusa's migrations are not safe for several schemas in one database by themselves. `apps/api/src/instances/adapters/medusa/tenant-schema.ts` explains and works around it. After a Medusa upgrade, create two tenants in an empty database to check.
 - Shops' data (menu, orders) lives in their own schema, behind their Medusa. The `platform` schema holds what is the platform's: tenants, buyers, sessions, commission.
 - The API calls Medusa's `/platform` routes with a token per tenant. Its secret is not the one behind Medusa's logins, and must stay separate.
+- The manager holds the master secret behind every shop's admin logins. The API must never get it: keep them separate processes, and `InstancesModule` out of `AppModule`.
+- A Medusa gets only what `medusa-environment.ts` lists: no Stripe keys, and no secret of the platform or another shop.
+- `tenant.running` is what opens a shop to buyers. Only set it once its Medusa answers. The API answers 503 for a stopped shop.
 - Generate Medusa migrations with `pnpm tenant generate <slug> <module>` only. Medusa's own command writes that tenant's schema into the migration, for every tenant.
 - Buyers are the exception: one account works in every shop, so `identity` has no tenant.
 
