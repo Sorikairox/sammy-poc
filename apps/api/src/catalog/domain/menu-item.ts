@@ -22,6 +22,9 @@ export interface MenuItem {
   stock: number | null;
 }
 
+/** Buyers still see it on the menu, and can't order it. */
+export const isSoldOut = ({ stock }: MenuItem): boolean => stock !== null && stock <= 0;
+
 export function createMenuItem(item: MenuItem): MenuItem {
   if (!isValidCommissionRate(item.commissionRateBps)) {
     throw new DomainError("invalid", `The commission must be at least ${MINIMUM_COMMISSION_RATE_BPS / 100}%`);

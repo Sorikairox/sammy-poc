@@ -195,7 +195,6 @@ const en: typeof ja = {
         cost: "enter the cost",
         commission: "save the commission",
         unpublished: "publish the product",
-        "sold-out": "sold out",
       },
       incomplete:
         "Set the price, tax rate, cost and commission to see what is left for the shop.",

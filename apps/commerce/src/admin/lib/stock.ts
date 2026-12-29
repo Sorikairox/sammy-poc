@@ -21,7 +21,6 @@ export type StockItem = {
     | "cost"
     | "commission"
     | "unpublished"
-    | "sold-out"
     | null
 }
 

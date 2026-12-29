@@ -15,7 +15,7 @@ export const StockRow = ({ item }: { item: StockItem }) => {
   /** What is being typed, or `null`. */
   const [draft, setDraft] = useState<string | null>(null)
   const isSoldOut = item.stock === 0
-  const problem = item.not_on_menu === "sold-out" ? null : item.not_on_menu
+  const problem = item.not_on_menu
 
   const commit = () => {
     const typed = draft === null ? null : parseNumber(draft)

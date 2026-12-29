@@ -196,7 +196,6 @@ export default {
         cost: "原価を入力してください",
         commission: "手数料を保存してください",
         unpublished: "商品を公開してください",
-        "sold-out": "売り切れ",
       },
       incomplete: "価格、税率、原価、手数料を入力すると、お店に残る金額が表示されます。",
       estimate:

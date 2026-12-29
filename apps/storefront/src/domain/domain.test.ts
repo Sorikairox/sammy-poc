@@ -2,7 +2,7 @@ import { slotsByHour } from "./pickup";
 import { changeQuantity, countOf, emptyBasket, quantityOf, totalOf } from "./basket";
 import { formatDay, formatMoney, formatTime } from "./format";
 
-const item = (id: string, price: number) => ({ id, price, name: id, description: "", category: "" });
+const item = (id: string, price: number) => ({ id, price, name: id, description: "", category: "", soldOut: false });
 const latte = item("latte", 620);
 const cake = item("cake", 480);
 

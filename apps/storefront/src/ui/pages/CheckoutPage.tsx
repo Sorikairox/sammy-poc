@@ -71,8 +71,9 @@ export function CheckoutPage() {
       await navigate(`/orders/${order.id}`, { replace: true });
       clear();
     },
-    // The time may have passed, or the session ended, while the buyer was deciding.
+    // The time may have passed, an item sold out or the session ended, while the buyer was deciding.
     onError: () => {
+      void queryClient.invalidateQueries({ queryKey: ["menu"] });
       void queryClient.invalidateQueries({ queryKey: ["pickup-slots"] });
       void queryClient.invalidateQueries({ queryKey: ["buyer"] });
     },

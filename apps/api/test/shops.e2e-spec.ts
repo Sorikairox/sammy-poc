@@ -5,6 +5,7 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
+import { demoMenus } from "../src/catalog/adapters/in-memory/demo-menus.js";
 import { CommissionLedger } from "../src/commission/application/commission-ledger.port.js";
 import type { InMemoryPaymentGateway } from "../src/payments/adapters/in-memory/in-memory-payment-gateway.js";
 import { PaymentGateway } from "../src/payments/application/payment-gateway.port.js";
@@ -60,6 +61,29 @@ describe("Shops (e2e)", () => {
 
     const menu = await get(LUMBRE, "/menu").expect(200);
     expect(menu.body.items.map((item: { id: string }) => item.id)).not.toContain("flat-white");
+  });
+
+  it("shows sold-out items as such, without the stock", async () => {
+    const [item] = demoMenus.tenant_kumo;
+    const { stock } = item;
+    const { cookie } = await signUp();
+    item.stock = 0;
+    try {
+      const { body } = await get(KUMO, "/menu").expect(200);
+      expect(body.items[0]).toEqual({
+        id: item.id,
+        name: item.name,
+        description: item.description,
+        category: item.category,
+        price: item.price,
+        soldOut: true,
+      });
+      expect(body.items[1].soldOut).toBe(false);
+      const refused = await post(KUMO, "/orders", await order(KUMO, item.id), cookie).expect(422);
+      expect(refused.body.message).toContain("売り切れました");
+    } finally {
+      item.stock = stock;
+    }
   });
 
   it("answers 404 for a subdomain without a shop", async () => {

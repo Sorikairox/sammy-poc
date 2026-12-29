@@ -62,10 +62,12 @@ export function MenuPage() {
                   style={{ "--order": 4 + order++ } as CSSProperties}
                 >
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-semibold">{item.name}</h3>
+                    <h3 className={`text-lg font-semibold ${item.soldOut ? "text-muted" : ""}`}>{item.name}</h3>
                     <p className="text-muted">{item.description}</p>
                   </div>
-                  <span className="tabular-nums">{formatMoney(item.price, shop.currency)}</span>
+                  <span className={`tabular-nums ${item.soldOut ? "text-muted" : ""}`}>
+                    {formatMoney(item.price, shop.currency)}
+                  </span>
                   <Quantity item={item} />
                 </li>
               ))}

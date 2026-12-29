@@ -9,6 +9,7 @@ export function Quantity({ item }: { item: MenuItemResponse }) {
   const { basket, change } = useBasket();
   const quantity = quantityOf(basket, item.id);
 
+  // What is in the basket already can only be taken out.
   return (
     <div className="flex items-center">
       {quantity > 0 && (
@@ -21,13 +22,17 @@ export function Quantity({ item }: { item: MenuItemResponse }) {
           </span>
         </>
       )}
-      <AddToCartButton
-        label={`${item.name}を追加`}
-        className={`${round} bg-primary text-on-primary`}
-        onPress={() => change(item, 1)}
-      >
-        <Sign plus />
-      </AddToCartButton>
+      {item.soldOut ? (
+        <span className="text-muted flex min-h-11 items-center font-semibold whitespace-nowrap">売り切れ</span>
+      ) : (
+        <AddToCartButton
+          label={`${item.name}を追加`}
+          className={`${round} bg-primary text-on-primary`}
+          onPress={() => change(item, 1)}
+        >
+          <Sign plus />
+        </AddToCartButton>
+      )}
     </div>
   );
 }

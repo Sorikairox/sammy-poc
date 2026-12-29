@@ -20,6 +20,10 @@ it("sells what is left, and not more", () => {
   expect(() => order(3, 4)).toThrow("残り3点");
 });
 
+it("sells nothing that is sold out", () => {
+  expect(() => order(0, 1)).toThrow("「ラテ」は売り切れました");
+});
+
 it("adds up lines of the same item", () => {
   expect(() => order(3, 2, 2)).toThrow("残り3点");
 });

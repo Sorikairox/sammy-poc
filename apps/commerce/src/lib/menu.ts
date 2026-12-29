@@ -14,14 +14,13 @@ import { PLATFORM_MODULE } from "../modules/platform"
 import type PlatformModuleService from "../modules/platform/service"
 import type { Shop } from "./shop"
 
-/** Why a variant isn't on the menu, or `null` when it is. */
+/** Why a variant isn't on the menu, or `null` when it is. A sold-out one is: buyers see that it is sold out. */
 export type NotOnMenu =
   | "commission"
   | "cost"
   | "price"
   | "tax"
   | "unpublished"
-  | "sold-out"
   | null
 
 export type MenuVariant = {
@@ -159,7 +158,6 @@ export async function getMenu(
       else if (cost === null) notOnMenu = "cost"
       else if (commissionRateBps === null) notOnMenu = "commission"
       else if (!isPublished) notOnMenu = "unpublished"
-      else if (stock === 0) notOnMenu = "sold-out"
 
       return {
         id: variant.id,

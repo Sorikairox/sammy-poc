@@ -76,6 +76,32 @@ it("plays the loading animation for three seconds on arrival, and not again", as
   expect(screen.getByText("フラットホワイト")).toBeTruthy();
 });
 
+it("shows sold-out items without a way to add them, only to take them out", async () => {
+  const gateways = createInMemoryGateways("kumo.localhost");
+  const menu = await gateways.shop.menu();
+  gateways.shop.menu = async () => menu.map((item) => ({ ...item, soldOut: false }));
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <GatewaysContext value={gateways}>
+        <MemoryRouter>
+          <App />
+        </MemoryRouter>
+      </GatewaysContext>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "ほうじ茶ラテを追加" }));
+
+  gateways.shop.menu = async () => menu.map((item) => ({ ...item, soldOut: item.id === "hojicha-latte" }));
+  await act(() => client.invalidateQueries({ queryKey: ["menu"] }));
+  await screen.findByText("売り切れ");
+  expect(screen.getByText("ほうじ茶ラテ")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "ほうじ茶ラテを追加" })).toBeNull();
+  expect(screen.getByRole("button", { name: "フラットホワイトを追加" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "ほうじ茶ラテを1つ減らす" }));
+  expect(screen.queryByRole("link", { name: /受け取り時間を選ぶ/ })).toBeNull();
+});
+
 it("says so when the address belongs to no shop", async () => {
   open("nobody.localhost");
   await screen.findByRole("heading", { name: "お店が見つかりません" });

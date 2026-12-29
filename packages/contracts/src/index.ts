@@ -57,6 +57,7 @@ export interface MenuItemResponse {
   description: string;
   category: string;
   price: MinorUnits;
+  soldOut: boolean;
 }
 
 export interface MenuResponse {
