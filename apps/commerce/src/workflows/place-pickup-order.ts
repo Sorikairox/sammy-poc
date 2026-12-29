@@ -1,4 +1,5 @@
 import { fromMinorUnits } from "@sammy/commission"
+import type { ConfirmVariantInventoryWorkflowInputDTO } from "@medusajs/framework/types"
 import {
   createWorkflow,
   transform,
@@ -7,13 +8,31 @@ import {
 } from "@medusajs/framework/workflows-sdk"
 import {
   acquireLockStep,
+  confirmVariantInventoryWorkflow,
   createOrderWorkflow,
   releaseLockStep,
+  reserveInventoryStep,
+  useQueryGraphStep,
 } from "@medusajs/medusa/core-flows"
 import { type PickupOrderLine, pickupOrderLock } from "../lib/pickup-orders"
 import type { Shop } from "../lib/shop"
 import { createPickupOrderStep } from "./steps/create-pickup-order"
 import { findPickupOrderStep } from "./steps/find-pickup-order"
+
+/** What Medusa needs to know where a variant is in stock. */
+const STOCK_FIELDS = [
+  "id",
+  "manage_inventory",
+  "allow_backorder",
+  "inventory_items.variant_id",
+  "inventory_items.inventory_item_id",
+  "inventory_items.required_quantity",
+  "inventory_items.inventory.location_levels.raw_stocked_quantity",
+  "inventory_items.inventory.location_levels.raw_reserved_quantity",
+  "inventory_items.inventory.location_levels.location_id",
+  "inventory_items.inventory.location_levels.stock_locations.id",
+  "inventory_items.inventory.location_levels.stock_locations.sales_channels.id",
+]
 
 export type PlacePickupOrderInput = {
   shop: Shop
@@ -61,10 +80,36 @@ export const placePickupOrderWorkflow = createWorkflow(
           quantity: line.quantity,
           unit_price: fromMinorUnits(line.unitPrice, shop.currency),
           is_tax_inclusive: true,
+          // Otherwise it depends on each product's settings, and Medusa can't
+          // prepare an order that mixes both.
+          requires_shipping: false,
         })),
         metadata: { pickup_at: order.pickupAt },
       }))
       const created = createOrderWorkflow.runAsStep({ input: orderInput })
+
+      // Medusa's checkout does this, but not `createOrderWorkflow`. Without it,
+      // stock never goes down, and tracked items can't be marked as ready.
+      const variantIds = transform({ input }, ({ input }) =>
+        input.order.lines.map(({ itemId }) => itemId)
+      )
+      const { data: variants } = useQueryGraphStep({
+        entity: "variant",
+        fields: STOCK_FIELDS,
+        filters: { id: variantIds },
+      })
+      const toReserve = confirmVariantInventoryWorkflow.runAsStep({
+        input: transform({ input, created, variants }, (data) => ({
+          sales_channel_id: data.input.shop.salesChannelId,
+          variants: data.variants as unknown as ConfirmVariantInventoryWorkflowInputDTO["variants"],
+          items: (data.created.items ?? []).map((item) => ({
+            id: item.id,
+            variant_id: item.variant_id,
+            quantity: item.quantity,
+          })),
+        })),
+      })
+      reserveInventoryStep({ items: toReserve.items })
 
       const row = transform({ input, created }, ({ input, created }) => ({
         id: input.order.id,

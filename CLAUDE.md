@@ -45,6 +45,11 @@ TypeScript only. `README.md` has the commands.
 - We keep our commission when a shop refunds: the buyer gets everything back, and the shop pays the difference. Never set `refund_application_fee`.
 - A payment's shop is the owner of its Stripe account, never its metadata: shops can edit that.
 
+**Orders in Medusa**
+- A fulfillment means "ready at the counter", and delivered means "collected". `markOrderReadyWorkflow` creates it.
+- We create orders without Medusa's checkout, so `placePickupOrderWorkflow` reserves stock itself. Keep that: tracked items can't be marked as ready without it.
+- Our widgets show up below Medusa's own sections. Only the page's default layout moves them (`migration-scripts/show-ready-button-first.ts`).
+
 **Money** is an integer in the currency's minor unit (JPY has none). Medusa stores decimal amounts: `apps/commerce/src/lib` converts, so nothing outside Medusa sees them.
 
 **Themes** are data (`ShopResponse.theme`). Components use the tokens in `styles.css`, never a literal color or duration. Respect `prefers-reduced-motion`. Each shop picks its animations by name (`theme.motion`):

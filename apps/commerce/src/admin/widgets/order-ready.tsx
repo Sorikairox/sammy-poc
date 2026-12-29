@@ -1,0 +1,64 @@
+import { defineWidgetConfig } from "@medusajs/admin-sdk"
+import type { AdminOrder, DetailWidgetProps } from "@medusajs/framework/types"
+import { Button, Container, Text, toast } from "@medusajs/ui"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { sdk } from "../lib/client"
+import { formatPickupTime, usePickup } from "../lib/pickup"
+
+/** Only there while something is left to prepare. */
+const OrderReadyWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
+  const queryClient = useQueryClient()
+  const { data: pickup } = usePickup(order)
+  const markReady = useMutation({
+    mutationFn: () =>
+      sdk.client.fetch(`/admin/orders/${order.id}/ready`, { method: "POST" }),
+    onSuccess: async () => {
+      toast.success("準備完了にしました")
+      // The dashboard's own key for orders. Awaited, so that the button can't be pressed again.
+      await queryClient.invalidateQueries({ queryKey: ["orders"] })
+    },
+    onError: (error) => toast.error(error.message),
+  })
+
+  const isLeft = order.items?.some(
+    (item) => item.detail.fulfilled_quantity < item.quantity
+  )
+  if (
+    !pickup ||
+    !isLeft ||
+    order.status === "canceled" ||
+    order.payment_status === "refunded"
+  ) {
+    return null
+  }
+  const isPaid = order.payment_status === "captured"
+
+  return (
+    <Container className="flex items-center justify-between gap-x-4 px-6 py-4">
+      <div className="flex flex-col gap-y-1">
+        <Text size="small" leading="compact" weight="plus">
+          {formatPickupTime(pickup.pickup_at)}　{pickup.buyer_name} 様
+        </Text>
+        <Text size="small" leading="compact" className="text-ui-fg-subtle">
+          {isPaid
+            ? "商品がそろったら押してください。お客様の注文画面に表示されます。"
+            : "お支払いの確認中です。完了すると準備完了にできます。"}
+        </Text>
+      </div>
+      <Button
+        size="large"
+        className="shrink-0 whitespace-nowrap"
+        disabled={!isPaid}
+        isLoading={markReady.isPending}
+        onClick={() => markReady.mutate()}
+      >
+        準備完了
+      </Button>
+    </Container>
+  )
+}
+
+// `migration-scripts/show-ready-button-first.ts` places it by this id.
+export const config = defineWidgetConfig({ id: "order-ready", zone: "order.details" })
+
+export default OrderReadyWidget
