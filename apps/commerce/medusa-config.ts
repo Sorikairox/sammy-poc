@@ -40,7 +40,15 @@ const japaneseByDefault = {
 
 module.exports = defineConfig({
   admin: { vite: () => ({ plugins: [japaneseByDefault] }) },
-  modules: [{ resolve: "./src/modules/platform" }],
+  modules: [
+    { resolve: "./src/modules/platform" },
+    {
+      resolve: "@medusajs/medusa/payment",
+      options: {
+        providers: [{ resolve: "./src/modules/shop-payment", id: "connect" }],
+      },
+    },
+  ],
   projectConfig: {
     databaseUrl: required("DATABASE_URL"),
     // Tenant isolation: every instance only ever sees its own PostgreSQL schema.

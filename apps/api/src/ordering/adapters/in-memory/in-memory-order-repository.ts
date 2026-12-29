@@ -19,6 +19,11 @@ export class InMemoryOrderRepository extends OrderRepository {
     return this.find(tenantId, buyerId, (order) => order.id === orderId);
   }
 
+  async markPaid(tenantId: string, orderId: string): Promise<void> {
+    const order = this.orders.find((order) => order.tenantId === tenantId && order.id === orderId);
+    if (order && order.status !== "cancelled") order.isPaid = true;
+  }
+
   async list(tenantId: string, buyerId: string): Promise<Order[]> {
     return this.orders.filter((order) => order.tenantId === tenantId && order.buyerId === buyerId).reverse();
   }

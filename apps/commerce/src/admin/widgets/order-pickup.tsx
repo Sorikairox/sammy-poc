@@ -11,12 +11,12 @@ type PickupResponse = {
   pickup_at: string
   currency: string
   commission: Commission
-  /** `null` unless the order is cancelled. */
+  /** `null` unless the order is cancelled or refunded. */
   refund: "none" | "pending" | "done" | "unknown" | null
 }
 
 const REFUND: Record<NonNullable<PickupResponse["refund"]>, string> = {
-  done: "キャンセル済みです。お客様に全額を返金しました。",
+  done: "お客様に全額を返金しました。",
   pending:
     "Stripeの残高が足りないため、返金を保留しています。残高が補充されると自動で返金されます。45日以内に補充してください。",
   none: "返金が完了していません。Stripeの管理画面からお客様に返金してください。",
@@ -25,7 +25,7 @@ const REFUND: Record<NonNullable<PickupResponse["refund"]>, string> = {
 
 const OrderPickupWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   const { data, isPending } = useQuery({
-    queryKey: ["order-pickup", order.id, order.status],
+    queryKey: ["order-pickup", order.id, order.status, order.payment_status],
     queryFn: () => sdk.client.fetch<PickupResponse>(`/admin/orders/${order.id}/pickup`),
     retry: false,
   })

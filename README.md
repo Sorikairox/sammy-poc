@@ -57,12 +57,12 @@ Without Stripe keys, payments are play money. To use Stripe, start with a sandbo
 
 1. In our Stripe account, turn on Connect.
 2. Put the secret and publishable keys in `.env`.
-3. Add a webhook for events on **connected accounts**, to `/api/stripe/webhook` on any address of the API, with the event `payment_intent.amount_capturable_updated`. Put its signing secret in `.env`. Locally: `stripe listen --events payment_intent.amount_capturable_updated --forward-connect-to localhost:3000/api/stripe/webhook`.
+3. Add a webhook for events on **connected accounts**, to `/api/stripe/webhook` on any address of the API, with the events `payment_intent.amount_capturable_updated` and `payment_intent.succeeded`. Put its signing secret in `.env`. Locally: `stripe listen --events payment_intent.amount_capturable_updated,payment_intent.succeeded --forward-connect-to localhost:3000/api/stripe/webhook`.
 4. Each shop owner opens Settings, お支払いの受け取り in their Medusa admin and signs up with Stripe. Buyers can't order from the shop until Stripe approves it.
 
-The money is held first, then the order is saved, then the money is taken, so nobody pays for an order that doesn't exist. The webhook finishes what stops halfway: it takes the money for a saved order, and releases it after ten minutes when there is none.
+The money is held first, then the order is saved, then the money is taken, so nobody pays for an order that doesn't exist. The webhook finishes what stops halfway: it takes the money for a saved order, releases it after ten minutes when there is none, and tells the shop's Medusa that an order is paid when that failed.
 
-When a shop cancels an order in Medusa, the buyer automatically gets the full amount back from the shop's Stripe balance. We keep our commission and Stripe keeps its card fee, so the shop bears both. If the refund fails, the order isn't cancelled. If the shop's balance is too low, Stripe holds the refund until there is enough, and gives up after 45 days: the order's page in Medusa shows where it stands.
+When a shop cancels an order in Medusa, the buyer automatically gets the full amount back from the shop's Stripe balance. We keep our commission and Stripe keeps its card fee, so the shop bears both. Medusa's own refund button on a payment does the same without cancelling, for the full amount only. If the refund fails, the order isn't cancelled. If the shop's balance is too low, Stripe holds the refund until there is enough, and gives up after 45 days: the order's page in Medusa shows where it stands.
 
 ## API settings
 

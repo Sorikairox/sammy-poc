@@ -48,3 +48,7 @@ export async function callPlatform<T>(
   }
   return JSON.parse(text) as T
 }
+
+/** Gives the buyer the whole amount back, once however often it is asked. */
+export const refundPickupPayment = (paymentId: string) =>
+  callPlatform("POST", `/payments/${encodeURIComponent(paymentId)}/refund`)

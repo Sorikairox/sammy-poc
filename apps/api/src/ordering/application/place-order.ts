@@ -66,6 +66,7 @@ export class PlaceOrder {
       requestId,
       paymentId: payment.id,
       status: "placed",
+      isPaid: false,
       currency: tenant.currency,
       lines,
       total,

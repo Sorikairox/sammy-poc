@@ -3,10 +3,12 @@ import type { CommissionLedger } from "../../commission/application/commission-l
 import type { PaymentGateway } from "../../payments/application/payment-gateway.port.js";
 import type { Clock } from "../../shared/clock.port.js";
 import type { Order } from "../domain/order.js";
+import type { OrderRepository } from "./order-repository.port.js";
 
-/** Takes the money for a stored order, and records our commission. Doing it again changes nothing. */
+/** Takes the money for a stored order, records our commission, and tells the shop it is paid. Doing it again changes nothing. */
 export class SettleOrder {
   constructor(
+    private readonly orders: OrderRepository,
     private readonly payments: PaymentGateway,
     private readonly ledger: CommissionLedger,
     private readonly clock: Clock,
@@ -27,5 +29,6 @@ export class SettleOrder {
       currency: order.currency,
       recordedAt: this.clock.now(),
     });
+    if (!order.isPaid) await this.orders.markPaid(order.tenantId, order.id);
   }
 }

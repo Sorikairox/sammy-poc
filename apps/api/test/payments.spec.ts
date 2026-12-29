@@ -229,10 +229,10 @@ describe("Orders paid with Stripe (e2e)", () => {
   const latest = () => [...stripe.intents.values()].at(-1)!;
 
   /** What Stripe sends when it holds money. */
-  const webhook = (paymentId: string, secret = WEBHOOK_SECRET) => {
+  const webhook = (paymentId: string, secret = WEBHOOK_SECRET, type = "payment_intent.amount_capturable_updated") => {
     const payload = JSON.stringify({
       object: "event",
-      type: "payment_intent.amount_capturable_updated",
+      type,
       account: stripe.intents.get(paymentId)?.account,
       created: new Date("2026-06-10T01:00:00Z").getTime() / 1000,
       data: { object: { id: paymentId } },
@@ -289,6 +289,30 @@ describe("Orders paid with Stripe (e2e)", () => {
     await webhook(id).expect(204);
     expect(latest().status).toBe("succeeded");
     await webhook(id).expect(204);
+  });
+
+  it("tells the shop later that an order is paid, when that failed at first", async () => {
+    const orders = app.get(OrderRepository);
+    vi.spyOn(orders, "markPaid").mockRejectedValueOnce(new Error("Medusa is down"));
+    const placed = order({ token: "ok" });
+    await post("/orders", placed).expect(500);
+    const { id, status, metadata } = latest();
+    const stored = () => orders.findByRequest("tenant_kumo", metadata.buyerId, placed.requestId);
+    expect(status).toBe("succeeded");
+    expect(await stored()).toMatchObject({ isPaid: false });
+    await webhook(id, WEBHOOK_SECRET, "payment_intent.succeeded").expect(204);
+    expect(await stored()).toMatchObject({ isPaid: true });
+  });
+
+  it("leaves the shop's other payments alone", async () => {
+    const stripeAccount = (await store.accountOf("tenant_kumo"))!;
+    const own = await client.paymentIntents.create(
+      { amount: 500, currency: "jpy", capture_method: "manual", confirmation_token: "ok" },
+      { stripeAccount },
+    );
+    now = new Date("2026-06-10T02:00:00Z");
+    await webhook(own.id).expect(204);
+    expect(stripe.intents.get(own.id)?.status).toBe("requires_capture");
   });
 
   it("gives the money back when the buyer never came back to finish", async () => {

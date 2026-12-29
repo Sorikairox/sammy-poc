@@ -19,6 +19,8 @@ export interface Order {
   requestId: string;
   paymentId: string;
   status: OrderStatus;
+  /** Whether the shop sees it as paid. */
+  isPaid: boolean;
   currency: string;
   lines: OrderLine[];
   total: number;

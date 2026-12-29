@@ -14,7 +14,7 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
   }
   // Asked every time: a refund can wait for the shop's balance, and fail weeks later.
   const refund =
-    order.status === "cancelled" && order.paymentId
+    (order.status === "cancelled" || order.isRefunded) && order.paymentId
       ? await callPlatform<{ status: string }>(
           "GET",
           `/payments/${encodeURIComponent(order.paymentId)}/refund`

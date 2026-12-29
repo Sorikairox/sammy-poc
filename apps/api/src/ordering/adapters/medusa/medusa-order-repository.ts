@@ -41,6 +41,10 @@ export class MedusaOrderRepository extends OrderRepository {
     }
   }
 
+  async markPaid(tenantId: string, orderId: string): Promise<void> {
+    await this.medusa.post(tenantId, `/orders/${encodeURIComponent(orderId)}/payment`, {});
+  }
+
   list(tenantId: string, buyerId: string): Promise<Order[]> {
     return this.find(tenantId, { buyer_id: buyerId });
   }

@@ -57,6 +57,8 @@ export async function listPickupOrders(
       "currency_code",
       "fulfillments.canceled_at",
       "fulfillments.delivered_at",
+      "payment_collections.captured_amount",
+      "payment_collections.refunded_amount",
     ],
     filters: { id: rows.map((row) => row.order_id) },
   })
@@ -67,6 +69,11 @@ export async function listPickupOrders(
     if (!order) {
       return []
     }
+    const sumOf = (field: "captured_amount" | "refunded_amount") =>
+      (order.payment_collections ?? []).reduce(
+        (sum, collection) => sum + Number(collection?.[field] ?? 0),
+        0
+      )
     const lines = row.lines as unknown as PickupOrderLine[]
     return {
       id: row.id,
@@ -75,6 +82,8 @@ export async function listPickupOrders(
       requestId: row.request_id,
       paymentId: row.payment_id,
       status: statusOf(order),
+      isPaid: sumOf("captured_amount") > 0,
+      isRefunded: sumOf("refunded_amount") > 0,
       currency: order.currency_code.toUpperCase(),
       placedAt: row.placed_at,
       pickupAt: row.pickup_at,

@@ -16,8 +16,15 @@ import type Stripe from "stripe";
 import { STRIPE, type StripeConnection } from "../../../payments/payments.module.js";
 import { RecoverPayment } from "../../application/recover-payment.js";
 
+type PaymentEvent = Extract<
+  Stripe.Event,
+  { type: "payment_intent.amount_capturable_updated" | "payment_intent.succeeded" }
+>;
+const isPaymentEvent = (event: Stripe.Event): event is PaymentEvent =>
+  event.type === "payment_intent.amount_capturable_updated" || event.type === "payment_intent.succeeded";
+
 /**
- * Stripe calls this when money is held on a shop's account. The shop is the owner
+ * Stripe calls this when money is held or taken on a shop's account. The shop is the owner
  * of that account: a payment's metadata wouldn't do, since shops can edit it.
  */
 @Public()
@@ -33,7 +40,7 @@ export class StripeWebhookController {
   async receive(@Req() request: RawBodyRequest<Request>, @Headers("stripe-signature") signature = ""): Promise<void> {
     if (!this.stripe) throw new NotFoundException();
     const event = this.verify(this.stripe, request.rawBody ?? Buffer.alloc(0), signature);
-    if (event.type !== "payment_intent.amount_capturable_updated" || !event.account) return;
+    if (!isPaymentEvent(event) || !event.account) return;
 
     const tenantId = await this.stripe.accounts.tenantOf(event.account);
     if (!tenantId) return;

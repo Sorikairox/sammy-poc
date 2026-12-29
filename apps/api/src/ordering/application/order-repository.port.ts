@@ -9,6 +9,8 @@ export abstract class OrderRepository {
   abstract saveOnce(order: Order): Promise<Order>;
   abstract findByRequest(tenantId: string, buyerId: string, requestId: string): Promise<Order | null>;
   abstract findById(tenantId: string, buyerId: string, orderId: string): Promise<Order | null>;
+  /** The money is taken. Doing it again changes nothing, nor does it for a cancelled order. */
+  abstract markPaid(tenantId: string, orderId: string): Promise<void>;
   /** Newest first. */
   abstract list(tenantId: string, buyerId: string): Promise<Order[]>;
 }

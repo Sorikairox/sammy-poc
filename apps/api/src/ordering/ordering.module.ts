@@ -30,7 +30,7 @@ import { SettleOrder } from "./application/settle-order.js";
     },
     {
       provide: SettleOrder,
-      inject: [PaymentGateway, CommissionLedger, Clock],
+      inject: [OrderRepository, PaymentGateway, CommissionLedger, Clock],
       useFactory: (...ports: ConstructorParameters<typeof SettleOrder>) => new SettleOrder(...ports),
     },
     {
