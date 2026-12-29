@@ -121,6 +121,18 @@ const en: typeof ja = {
       title: "Pickup counter",
       summary: "{{toPrepare}} to prepare · {{toCollect}} ready for pickup",
       chime: "Sound for new orders",
+      soundOn: "Sound on",
+      muted: "Muted",
+      mute: "Mute",
+      unmute: "Unmute",
+      sound: "Which sound",
+      sounds: {
+        bell: "Bell",
+        doorbell: "Doorbell",
+        melody: "Melody",
+        wood: "Wood block",
+        alarm: "Alarm",
+      },
       chimeBlocked: "The sound can't play yet. Tap the screen once.",
       loadError:
         "Can't get the latest orders. Check your connection. This page reconnects by itself.",

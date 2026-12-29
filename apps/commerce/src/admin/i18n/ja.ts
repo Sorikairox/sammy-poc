@@ -122,6 +122,18 @@ export default {
       title: "受け取りカウンター",
       summary: "準備待ち {{toPrepare}}件・受け取り待ち {{toCollect}}件",
       chime: "新しい注文の通知音",
+      soundOn: "通知音オン",
+      muted: "消音中",
+      mute: "消音にする",
+      unmute: "消音を解除する",
+      sound: "通知音の種類",
+      sounds: {
+        bell: "ベル",
+        doorbell: "ドアチャイム",
+        melody: "メロディー",
+        wood: "ウッドブロック",
+        alarm: "アラーム",
+      },
       chimeBlocked: "まだ通知音を鳴らせません。画面を一度タップしてください。",
       loadError:
         "最新の注文を取得できません。通信状況を確認してください。自動で再接続します。",

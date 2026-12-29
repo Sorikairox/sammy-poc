@@ -1,12 +1,13 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { House } from "@medusajs/icons"
-import { Button, clx, Container, Heading, Label, StatusBadge, Switch, Text, toast, usePrompt } from "@medusajs/ui"
+import { Button, clx, Container, Heading, Select, StatusBadge, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
+import { MuteButton } from "../../components/mute-button"
 import { NextDayPickup } from "../../components/next-day-pickup"
 import { StockPanel } from "../../components/stock-panel"
-import { useChime } from "../../lib/chime"
+import { SOUND_NAMES, type SoundName, useChime } from "../../lib/chime"
 import { sdk } from "../../lib/client"
 import { useText } from "../../lib/text"
 
@@ -198,10 +199,24 @@ const Orders = () => {
             </Text>
           )}
           <div className="flex items-center gap-x-2">
-            <Switch id="chime" checked={chime.isOn} onCheckedChange={chime.turn} />
-            <Label htmlFor="chime" size="small">
-              {t("counter.chime")}
-            </Label>
+            <MuteButton isOn={chime.isOn} onChange={chime.turn} />
+            <Select
+              size="small"
+              value={chime.sound}
+              disabled={!chime.isOn}
+              onValueChange={(name) => chime.choose(name as SoundName)}
+            >
+              <Select.Trigger className="w-32" aria-label={t("counter.sound")}>
+                <Select.Value />
+              </Select.Trigger>
+              <Select.Content>
+                {SOUND_NAMES.map((name) => (
+                  <Select.Item key={name} value={name}>
+                    {t(`counter.sounds.${name}`)}
+                  </Select.Item>
+                ))}
+              </Select.Content>
+            </Select>
           </div>
         </div>
       </div>
