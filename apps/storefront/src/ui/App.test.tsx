@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { GatewayError } from "../application/ports";
 import { createInMemoryGateways, withLatency } from "../adapters/in-memory/in-memory-gateways";
@@ -21,7 +21,14 @@ function open(hostname: string, latency = 0) {
 
 const theme = (name: string) => document.documentElement.style.getPropertyValue(name);
 
-afterEach(cleanup);
+const reduceMotion = (matches: boolean) => vi.stubGlobal("matchMedia", () => ({ matches }));
+// Spares the tests the wait for the loading animation, except the one about it.
+beforeEach(() => reduceMotion(true));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 it("gives each shop its own menu, colors and animations", async () => {
   open("kumo.localhost");
@@ -48,6 +55,25 @@ it.each([
   expect(container.querySelector(`.${press}`)).toBeNull();
   fireEvent.click(add);
   expect(container.querySelector(`.${press}`)).not.toBeNull();
+});
+
+it("plays the loading animation for three seconds on arrival, and not again", async () => {
+  reduceMotion(false);
+  vi.useFakeTimers();
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  open("kumo.localhost");
+  await wait(100);
+  expect(screen.getByText("メニューを読み込んでいます")).toBeTruthy();
+  await wait(2800);
+  expect(screen.queryByText("フラットホワイト")).toBeNull();
+  await wait(200);
+  expect(screen.getByText("フラットホワイト")).toBeTruthy();
+  expect(screen.queryByText("メニューを読み込んでいます")).toBeNull();
+
+  fireEvent.click(screen.getByRole("link", { name: "注文履歴" }));
+  await wait(100);
+  fireEvent.click(screen.getByRole("link", { name: "くも珈琲" }));
+  expect(screen.getByText("フラットホワイト")).toBeTruthy();
 });
 
 it("says so when the address belongs to no shop", async () => {

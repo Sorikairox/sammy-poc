@@ -6,13 +6,16 @@ import { formatMoney } from "../../domain/format";
 import { Ambient } from "../Ambient";
 import { PageLoader } from "../animations/Loader";
 import { useBasket } from "../basket";
+import { useEnjoyedLoading } from "../enjoyLoading";
 import { useGateways, useShop } from "../gateways";
 import { Quantity } from "../Quantity";
 
 export function MenuPage() {
   const shop = useShop();
   const gateways = useGateways();
-  const { data: items = [], isPending, isError } = useQuery({ queryKey: ["menu"], queryFn: () => gateways.shop.menu() });
+  const { data, isPending, isError } = useQuery({ queryKey: ["menu"], queryFn: () => gateways.shop.menu() });
+  const isLoading = useEnjoyedLoading(isPending) && !isError;
+  const items = (!isLoading && data) || [];
   const categories = Map.groupBy(items, (item) => item.category);
   let order = 0;
 
@@ -39,7 +42,7 @@ export function MenuPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-5 pb-36">
-        {isPending && <PageLoader label="メニューを読み込んでいます" />}
+        {isLoading && <PageLoader label="メニューを読み込んでいます" />}
         {isError && <p role="alert">メニューを読み込めませんでした。ページを再読み込みしてください。</p>}
         {[...categories].map(([category, group]) => (
           <section key={category} className="border-text grid border-t-2 pt-4 pb-10 sm:grid-cols-[10rem_1fr]">

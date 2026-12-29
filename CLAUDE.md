@@ -61,7 +61,7 @@ TypeScript only. `README.md` has the commands.
 
 **Themes** are data (`ShopResponse.theme`). Components use the tokens in `styles.css`, never a literal color or duration. Respect `prefers-reduced-motion`. Each shop picks its animations by name (`theme.motion`):
 
-- `loading` (e.g. a coffee cup filling up): `ui/animations/Loader.tsx`. Use `Loader` or `PageLoader` for every wait.
+- `loading` (e.g. a coffee cup filling up): `ui/animations/Loader.tsx`. Use `Loader` or `PageLoader` for every wait. On arrival, the menu's plays for at least 3 seconds (`ui/enjoyLoading.ts`), so that people get to enjoy it.
 - `addToCart` (button press): `ui/animations/AddToCart.tsx`.
 - `entrance`, `ambient` and `tempo`: `styles.css`, `ui/Ambient.tsx`.
 
