@@ -68,6 +68,8 @@ TypeScript only. `README.md` has the commands.
 
 To add one, add its name to `packages/contracts` and `tenancy/domain/theme.ts`; the compiler then points at what is missing. Keyframes go in `styles.css`.
 
+**Checkout** (`ui/pages/CheckoutPage.tsx`) has one step per screen: pickup time, account (only when signed out), card, confirm. Each must fit a small phone (375 × 553) without scrolling, long orders aside. The step is in the address, for the phone's back button. The payment form stays on the page, hidden, until the order is placed: Stripe reads the card from it.
+
 ## Hexagonal architecture
 
 Dependencies point inwards: `adapters` -> `application` -> `domain`. `pnpm lint` enforces it.

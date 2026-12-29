@@ -1,3 +1,4 @@
+import { slotsByHour } from "./pickup";
 import { changeQuantity, countOf, emptyBasket, quantityOf, totalOf } from "./basket";
 import { formatDay, formatMoney, formatTime } from "./format";
 
@@ -35,4 +36,12 @@ describe("format", () => {
     expect(formatTime("2026-06-10T01:15:00Z", "Asia/Tokyo")).toBe("10:15");
     expect(formatDay("2026-06-09T15:30:00Z", "Asia/Tokyo")).toBe("6月10日(水)");
   });
+});
+
+it("groups pickup times by the hour on the shop's clock", () => {
+  const slots = ["2026-06-09T22:30:00Z", "2026-06-09T22:45:00Z", "2026-06-09T23:00:00Z"];
+  expect([...slotsByHour(slots, "Asia/Tokyo")]).toEqual([
+    ["7", slots.slice(0, 2)],
+    ["8", slots.slice(2)],
+  ]);
 });

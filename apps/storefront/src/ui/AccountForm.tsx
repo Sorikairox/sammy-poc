@@ -1,10 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Loader } from "./animations/Loader";
+import { StepActions } from "./checkout/StepLayout";
 import { messageFor, useGateways } from "./gateways";
 
-/** One account works in every shop on the platform, so returning buyers may be new to this one. */
-export function AccountForm() {
+/**
+ * One account works in every shop on the platform, so returning buyers may be new to this one.
+ * With `back`, it is a step of the checkout.
+ */
+export function AccountForm({ back }: { back?: ReactNode }) {
   const gateways = useGateways();
   const queryClient = useQueryClient();
   const [isNew, setIsNew] = useState(true);
@@ -20,9 +24,27 @@ export function AccountForm() {
     onSuccess: (buyer) => queryClient.setQueryData(["buyer"], buyer),
   });
 
+  const send = (
+    <button className="button" disabled={submit.isPending}>
+      {submit.isPending ? <Loader label="少々お待ちください" size="size-9" /> : isNew ? "アカウントを作成" : "ログイン"}
+    </button>
+  );
+  const change = (
+    <button
+      type="button"
+      className="link"
+      onClick={() => {
+        submit.reset();
+        setIsNew(!isNew);
+      }}
+    >
+      {isNew ? "アカウントをお持ちの方" : "はじめての方"}
+    </button>
+  );
+
   return (
     <form
-      className="grid gap-4"
+      className={back ? "flex flex-1 flex-col gap-4" : "grid gap-4"}
       onSubmit={(event) => {
         event.preventDefault();
         submit.mutate(new FormData(event.currentTarget));
@@ -54,21 +76,17 @@ export function AccountForm() {
           {messageFor(submit.error)}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <button className="button" disabled={submit.isPending}>
-          {submit.isPending ? <Loader label="少々お待ちください" size="size-9" /> : isNew ? "アカウントを作成" : "ログイン"}
-        </button>
-        <button
-          type="button"
-          className="link"
-          onClick={() => {
-            submit.reset();
-            setIsNew(!isNew);
-          }}
-        >
-          {isNew ? "アカウントをお持ちの方" : "はじめての方"}
-        </button>
-      </div>
+      {back ? (
+        <>
+          <div>{change}</div>
+          <StepActions back={back}>{send}</StepActions>
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {send}
+          {change}
+        </div>
+      )}
     </form>
   );
 }

@@ -32,14 +32,19 @@ export async function openStripePaymentForm(
       },
     },
   });
-  const element = elements.create("payment");
+  // Only the card, so that it fits on a phone: Link's sign-up alone takes half a screen.
+  const element = elements.create("payment", { layout: "tabs", wallets: { link: "never" } });
+  const check = async () => {
+    const { error } = await elements.submit();
+    if (error) throw new GatewayError(error.message ?? "お支払い情報をご確認ください");
+  };
 
   return {
     mount: (container) => element.mount(container),
     unmount: () => element.unmount(),
+    check,
     tokenize: async () => {
-      const { error: incomplete } = await elements.submit();
-      if (incomplete) throw new GatewayError(incomplete.message ?? "お支払い情報をご確認ください");
+      await check();
       const { confirmationToken, error } = await stripe.createConfirmationToken({ elements });
       if (error) throw new GatewayError(error.message ?? "お支払い情報をご確認ください");
       return confirmationToken.id;

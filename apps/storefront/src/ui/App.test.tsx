@@ -113,22 +113,126 @@ it("says on the menu already that ordering is closed for today", async () => {
   await screen.findByText("フラットホワイト");
 });
 
-it("takes an order from the menu to the confirmation", async () => {
-  open("lumbre.localhost");
-  const add = await screen.findByRole("button", { name: "アルパストールを追加" });
-  fireEvent.click(add);
-  fireEvent.click(add);
+/** Puts one item in the basket and opens the checkout. */
+async function checkOut(gateways = createInMemoryGateways("lumbre.localhost")) {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <GatewaysContext value={gateways}>
+        <MemoryRouter>
+          <App />
+        </MemoryRouter>
+      </GatewaysContext>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "アルパストールを追加" }));
   fireEvent.click(screen.getByRole("link", { name: /受け取り時間を選ぶ/ }));
-
+  await screen.findByRole("heading", { name: "受け取り日時" });
+  await screen.findByRole("group", { name: "受け取り時間" });
+  return gateways;
+}
+const heading = (name: string) => screen.findByRole("heading", { name });
+async function press(name: string | RegExp) {
+  const button = await screen.findByRole<HTMLButtonElement>("button", { name });
+  await waitFor(() => expect(button.disabled).toBe(false));
+  fireEvent.click(button);
+}
+async function signUp() {
   fireEvent.change(await screen.findByLabelText(/^お名前/), { target: { value: "Ren" } });
   fireEvent.change(screen.getByLabelText("メールアドレス"), { target: { value: "ren@example.com" } });
   fireEvent.change(screen.getByLabelText(/^パスワード/), { target: { value: "correct horse" } });
-  fireEvent.click(screen.getByRole("button", { name: "アカウントを作成" }));
+  await press("アカウントを作成");
+}
+const ren = { name: "Ren", email: "ren@example.com", password: "correct horse" };
 
-  const order = await screen.findByRole<HTMLButtonElement>("button", { name: /注文を確定する.*¥960/ });
-  // Once the payment form is there.
-  await waitFor(() => expect(order.disabled).toBe(false));
-  fireEvent.click(order);
-  await screen.findByRole("heading", { name: "ご注文を受け付けました" });
+it("takes an order in four steps from a new buyer", async () => {
+  await checkOut();
+  expect(screen.getByText("1 / 4", { exact: false })).toBeTruthy();
+  const times = screen.getAllByRole<HTMLInputElement>("radio").filter((radio) => radio.name === "pickup");
+  const last = times[times.length - 1];
+  fireEvent.click(last);
+  const time = last.closest("label")?.textContent ?? "";
+  await press("次へ");
+
+  await heading("お客様情報");
+  await signUp();
+  await heading("お支払い");
+  expect(screen.getByText("3 / 4", { exact: false })).toBeTruthy();
+  await press("次へ");
+
+  await heading("ご注文の確認");
+  expect(screen.getByText(new RegExp(`${time}$`))).toBeTruthy();
+  expect(screen.getByText("Ren")).toBeTruthy();
   expect(screen.getByText("アルパストール")).toBeTruthy();
+  await press(/注文を確定する.*¥480/);
+  await heading("ご注文を受け付けました");
+});
+
+it("skips the buyer's details when they are signed in, and goes back step by step", async () => {
+  const gateways = createInMemoryGateways("lumbre.localhost");
+  await gateways.account.signUp(ren);
+  await checkOut(gateways);
+  expect(screen.getByText("1 / 3", { exact: false })).toBeTruthy();
+  await press("次へ");
+  await heading("お支払い");
+  await press("次へ");
+  await heading("ご注文の確認");
+
+  // Changing the time leads straight back.
+  await press("受け取りを変更");
+  await heading("受け取り日時");
+  await press("次へ");
+  await heading("ご注文の確認");
+  await press("お支払いを変更");
+  await heading("お支払い");
+  await press("戻る");
+  await heading("ご注文の確認");
+});
+
+it("stays on the card until it is complete, and keeps the form for the order", async () => {
+  const gateways = createInMemoryGateways("lumbre.localhost");
+  await gateways.account.signUp(ren);
+  const form = {
+    mount: vi.fn(),
+    unmount: vi.fn(),
+    check: vi.fn().mockRejectedValueOnce(new GatewayError("カード番号が不完全です")).mockResolvedValue(undefined),
+    tokenize: vi.fn(async () => {
+      // Stripe reads the card from its fields.
+      expect(form.unmount).not.toHaveBeenCalled();
+      return "token";
+    }),
+    authenticate: vi.fn(),
+  };
+  gateways.payments.open = async () => form;
+  await checkOut(gateways);
+  expect(form.mount).not.toHaveBeenCalled();
+  await press("次へ");
+  await heading("お支払い");
+  await press("次へ");
+  await screen.findByText("カード番号が不完全です");
+  await press("次へ");
+  await press(/注文を確定する.*¥480/);
+  await heading("ご注文を受け付けました");
+  expect(form.tokenize).toHaveBeenCalledTimes(1);
+});
+
+it("asks for another time when the chosen one is gone, instead of taking the next", async () => {
+  const gateways = createInMemoryGateways("lumbre.localhost");
+  await gateways.account.signUp(ren);
+  const slots = await gateways.shop.pickupSlots();
+  gateways.shop.pickupSlots = async () => slots;
+  await checkOut(gateways);
+  await press("次へ");
+  await press("次へ");
+  await heading("ご注文の確認");
+
+  gateways.shop.pickupSlots = async () => slots.slice(1);
+  const place = gateways.orders.place;
+  gateways.orders.place = () => Promise.reject(new GatewayError("この受け取り時間は選べなくなりました"));
+  await press(/注文を確定する.*¥480/);
+  await screen.findByText(/お選びの時間は受け付けを終了しました/);
+  gateways.orders.place = place;
+  await press("次へ");
+  await heading("ご注文の確認");
+  await press(/注文を確定する.*¥480/);
+  await heading("ご注文を受け付けました");
 });

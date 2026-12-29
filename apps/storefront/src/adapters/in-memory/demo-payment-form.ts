@@ -9,6 +9,7 @@ export async function openDemoPaymentForm(): Promise<PaymentForm> {
       element.textContent = "デモ環境です。実際のお支払いは発生しません。";
     },
     unmount: () => container?.replaceChildren(),
+    check: async () => {},
     tokenize: async () => `demo-${crypto.randomUUID()}`,
     authenticate: async () => {},
   };

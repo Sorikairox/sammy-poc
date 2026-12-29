@@ -7,7 +7,7 @@ const order = { id: "1" } as OrderResponse;
 
 function setUp(...answers: PlaceOrderResponse[]) {
   const place = vi.fn(async () => answers.shift()!);
-  const form = { mount() {}, unmount() {}, tokenize: async () => "token", authenticate: vi.fn(async () => {}) };
+  const form = { mount() {}, unmount() {}, check: async () => {}, tokenize: async () => "token", authenticate: vi.fn(async () => {}) };
   return { place, form, orders: { place } as unknown as Gateways["orders"] };
 }
 

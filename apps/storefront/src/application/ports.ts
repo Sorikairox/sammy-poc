@@ -51,6 +51,8 @@ export interface PaymentFormRequest {
 export interface PaymentForm {
   mount(container: HTMLElement): void;
   unmount(): void;
+  /** Checks the details while the buyer can still see them. They stay in the form. */
+  check(): Promise<void>;
   /** Checks the details and turns them into something the API can charge, once. */
   tokenize(): Promise<string>;
   /** Lets the buyer confirm with their bank (3-D Secure). */
