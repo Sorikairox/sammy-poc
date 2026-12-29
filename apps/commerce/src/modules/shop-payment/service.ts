@@ -10,6 +10,7 @@ import {
   PaymentSessionStatus,
 } from "@medusajs/framework/utils"
 import { refundPickupPayment } from "../../lib/platform-api"
+import { MESSAGES } from "../../lib/messages"
 
 /**
  * Payments the platform took, so that Medusa knows of them. The money is taken
@@ -34,7 +35,7 @@ export default class ShopPaymentProvider extends AbstractPaymentProvider {
     if (!MathBN.eq(amount, data.amount as number)) {
       throw new MedusaError(
         MedusaError.Types.NOT_ALLOWED,
-        "ここでは全額の返金のみできます。一部だけ返金する場合は、Stripeの管理画面をご利用ください。"
+        MESSAGES.fullRefundOnly.ja
       )
     }
     await refundPickupPayment(String(data.payment_id))

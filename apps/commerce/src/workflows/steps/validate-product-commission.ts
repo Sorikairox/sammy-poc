@@ -1,10 +1,8 @@
-import {
-  isValidCommissionRate,
-  MINIMUM_COMMISSION_RATE_BPS,
-} from "@sammy/commission"
+import { isValidCommissionRate } from "@sammy/commission"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import type { SetProductCommissionInput } from "../set-product-commission"
+import { MESSAGES } from "../../lib/messages"
 
 export const validateProductCommissionStep = createStep(
   "validate-product-commission",
@@ -12,7 +10,7 @@ export const validateProductCommissionStep = createStep(
     if (!isValidCommissionRate(input.rate_bps)) {
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
-        `手数料は${MINIMUM_COMMISSION_RATE_BPS / 100}%以上100%以下にしてください`
+        MESSAGES.commissionRate.ja
       )
     }
     const query = container.resolve(ContainerRegistrationKeys.QUERY)

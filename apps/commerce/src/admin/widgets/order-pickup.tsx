@@ -2,37 +2,31 @@ import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import type { AdminOrder, DetailWidgetProps } from "@medusajs/framework/types"
 import { Container, Heading, Text } from "@medusajs/ui"
 import { EarningsBreakdown, RefundBreakdown } from "../lib/earnings"
-import { formatPickupTime, type PickupResponse, usePickup } from "../lib/pickup"
-
-const REFUND: Record<NonNullable<PickupResponse["refund"]>, string> = {
-  done: "お客様に全額を返金しました。",
-  pending:
-    "Stripeの残高が足りないため、返金を保留しています。残高が補充されると自動で返金されます。45日以内に補充してください。",
-  none: "返金が完了していません。Stripeの管理画面からお客様に返金してください。",
-  unknown: "返金の状況を確認できませんでした。ページを再読み込みしてください。",
-}
+import { formatPickupTime, usePickup } from "../lib/pickup"
+import { useText } from "../lib/text"
 
 const OrderPickupWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
+  const { t, locale } = useText()
   const { data, isPending } = usePickup(order)
 
   return (
     <Container className="divide-y p-0">
       <div className="px-6 py-4">
-        <Heading level="h2">店頭受け取り</Heading>
+        <Heading level="h2">{t("order.title")}</Heading>
       </div>
       <div className="flex flex-col gap-y-2 px-6 py-4">
         {data ? (
           <>
             <Text size="small" leading="compact" weight="plus">
-              {formatPickupTime(data.pickup_at)}
+              {formatPickupTime(data.pickup_at, locale)}
             </Text>
             <Text size="small" leading="compact" className="text-ui-fg-subtle">
-              {data.buyer_name} 様
+              {t("common.buyer", { name: data.buyer_name })}
             </Text>
           </>
         ) : (
           <Text size="small" leading="compact" className="text-ui-fg-subtle">
-            {isPending ? "読み込み中" : "店頭受け取りの注文ではありません。"}
+            {isPending ? t("common.loading") : t("order.notPickup")}
           </Text>
         )}
       </div>
@@ -44,7 +38,7 @@ const OrderPickupWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
                 size="small"
                 className={data.refund === "done" ? undefined : "text-ui-fg-error"}
               >
-                {REFUND[data.refund]}
+                {t(`order.refund.${data.refund}`)}
               </Text>
               <RefundBreakdown currency={data.currency} commission={data.commission} />
             </>
@@ -52,7 +46,7 @@ const OrderPickupWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
             <>
               <EarningsBreakdown currency={data.currency} commission={data.commission} />
               <Text size="small" className="text-ui-fg-subtle">
-                注文をキャンセルすると、お客様に全額が自動で返金されます。カード決済手数料とプラットフォーム手数料はお店に戻りません。
+                {t("order.cancelHint")}
               </Text>
             </>
           )}

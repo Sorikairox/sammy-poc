@@ -7,6 +7,7 @@ import { cancelOrderWorkflow } from "@medusajs/medusa/core-flows"
 import { refundPickupPayment } from "../../lib/platform-api"
 import { PLATFORM_MODULE } from "../../modules/platform"
 import type PlatformModuleService from "../../modules/platform/service"
+import { MESSAGES } from "../../lib/messages"
 
 /**
  * Makes sure the buyer has the money back. Medusa refunds the payments it knows
@@ -48,7 +49,7 @@ cancelOrderWorkflow.hooks.orderCanceled(async ({ order }, { container }) => {
       .error(`Order ${order.id} couldn't be refunded`, error as Error)
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
-      "返金を確認できなかったため、注文はキャンセルされていません。もう一度キャンセルしてください。二重に返金されることはありません。"
+      MESSAGES.refundUnconfirmed.ja
     )
   }
   return new StepResponse()

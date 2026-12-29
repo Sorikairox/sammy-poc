@@ -5,9 +5,15 @@ import {
   minorUnitDigits,
 } from "@sammy/commission"
 import { Text } from "@medusajs/ui"
+import { useText } from "./text"
 
-export const formatMoney = (amount: number, currency: string) =>
-  new Intl.NumberFormat("ja-JP", { style: "currency", currency })
+export const formatMoney = (amount: number, currency: string, locale: string) =>
+  new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    // Otherwise "JP¥" in English.
+    currencyDisplay: "narrowSymbol",
+  })
     .format(fromMinorUnits(amount, currency))
     .replace("￥", "¥")
 
@@ -49,14 +55,15 @@ export const RefundBreakdown = ({
   commission: Commission
   currency: string
 }) => {
-  const money = (amount: number) => formatMoney(amount, currency)
+  const { t, locale } = useText()
+  const money = (amount: number) => formatMoney(amount, currency, locale)
   return (
     <div className="flex flex-col gap-y-2">
-      <Row label="お客様への返金額" value={money(commission.revenue)} />
-      <Row label="カード決済手数料（目安）" value={money(-commission.cardFee)} />
-      <Row label="プラットフォーム手数料" value={money(-commission.amount)} />
+      <Row label={t("earnings.refunded")} value={money(commission.revenue)} />
+      <Row label={t("earnings.cardFee")} value={money(-commission.cardFee)} />
+      <Row label={t("earnings.commission")} value={money(-commission.amount)} />
       <Row
-        label="お店の負担額（原価を除く）"
+        label={t("earnings.refundCost")}
         value={money(-commission.cardFee - commission.amount)}
         isTotal
       />
@@ -68,22 +75,26 @@ export const RefundBreakdown = ({
 export const EarningsBreakdown = ({
   commission,
   currency,
-  commissionLabel = "プラットフォーム手数料",
+  commissionLabel,
 }: {
   commission: Commission
   currency: string
   commissionLabel?: string
 }) => {
-  const money = (amount: number) => formatMoney(amount, currency)
+  const { t, locale } = useText()
+  const money = (amount: number) => formatMoney(amount, currency, locale)
   return (
     <div className="flex flex-col gap-y-2">
-      <Row label="販売価格（税込）" value={money(commission.revenue)} />
-      <Row label="消費税" value={money(-commission.tax)} />
-      <Row label="原価" value={money(-commission.cost)} />
-      <Row label="粗利（税抜）" value={money(commission.profit)} />
-      <Row label="カード決済手数料（目安）" value={money(-commission.cardFee)} />
-      <Row label={commissionLabel} value={money(-commission.amount)} />
-      <Row label="お店に残る金額" value={money(leftForShop(commission))} isTotal />
+      <Row label={t("earnings.price")} value={money(commission.revenue)} />
+      <Row label={t("earnings.tax")} value={money(-commission.tax)} />
+      <Row label={t("earnings.cost")} value={money(-commission.cost)} />
+      <Row label={t("earnings.profit")} value={money(commission.profit)} />
+      <Row label={t("earnings.cardFee")} value={money(-commission.cardFee)} />
+      <Row
+        label={commissionLabel ?? t("earnings.commission")}
+        value={money(-commission.amount)}
+      />
+      <Row label={t("earnings.left")} value={money(leftForShop(commission))} isTotal />
     </div>
   )
 }

@@ -2,7 +2,7 @@
 
 White-label online ordering for restaurants and cafes. Every shop (tenant) gets its own subdomain, colors and animations. Pickup only: there is no delivery anywhere in the product.
 
-Made for Japan first: everything buyers and shop owners read is in Japanese, and prices are in yen. Developers' text (code, comments, logs, docs) is in English. Medusa's own admin wording is about shipping: `apps/commerce/src/admin/i18n` replaces it with pickup wording, so check it after a Medusa upgrade. Currency is a setting of each shop, so that others can come later: never assume yen in code.
+Made for Japan first: everything buyers read is in Japanese, and prices are in yen. The shop owner's admin starts in Japanese, and can be switched to English in the profile: every text there needs both, in `apps/commerce/src/admin/i18n` (use `useText`) or, for errors from the server, `apps/commerce/src/lib/messages.ts`. Developers' text (code, comments, logs, docs) is in English. Medusa's own admin wording is about shipping: the same translations replace it with pickup wording, so check them after a Medusa upgrade. Currency is a setting of each shop, so that others can come later: never assume yen in code.
 
 ## Layout
 

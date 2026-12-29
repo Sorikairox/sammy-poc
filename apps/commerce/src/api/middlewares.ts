@@ -1,13 +1,34 @@
 import {
   defineMiddlewares,
+  errorHandler,
+  type MedusaNextFunction,
+  type MedusaRequest,
+  type MedusaResponse,
   validateAndTransformBody,
   validateAndTransformQuery,
 } from "@medusajs/framework/http"
+import { translateMessage } from "../lib/messages"
 import { SetCommissionSchema } from "./admin/products/[id]/commission/validators"
 import { authenticatePlatform } from "./platform/authenticate-platform"
 import { FindOrdersSchema, PlaceOrderSchema } from "./platform/validators"
 
+const handleError = errorHandler()
+
+/** The admin keeps the chosen language in this cookie. */
+function handleErrorInAdminLanguage(
+  error: Error,
+  req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction
+): void {
+  if (typeof error?.message === "string") {
+    error.message = translateMessage(error.message, req.cookies?.lng)
+  }
+  handleError(error, req, res, next)
+}
+
 export default defineMiddlewares({
+  errorHandler: handleErrorInAdminLanguage,
   routes: [
     { matcher: "/platform*", middlewares: [authenticatePlatform] },
     {

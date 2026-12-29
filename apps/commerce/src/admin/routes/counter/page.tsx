@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
 import { useChime } from "../../lib/chime"
 import { sdk } from "../../lib/client"
+import { useText } from "../../lib/text"
 
 type CounterOrder = {
   id: string
@@ -19,14 +20,15 @@ type CounterOrder = {
 const QUERY_KEY = ["counter"]
 const REFRESH_MS = 10_000
 
-const time = new Intl.DateTimeFormat("ja-JP", { hour: "2-digit", minute: "2-digit" })
-const day = new Intl.DateTimeFormat("ja-JP", {
-  month: "short",
-  day: "numeric",
-  weekday: "short",
-})
-
 const OrderRow = ({ order, now }: { order: CounterOrder; now: number }) => {
+  const { t, locale } = useText()
+  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" })
+  const day = new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    weekday: "short",
+  })
+  const buyer = { name: order.buyer_name }
   const queryClient = useQueryClient()
   const prompt = usePrompt()
   const move = useMutation({
@@ -34,16 +36,16 @@ const OrderRow = ({ order, now }: { order: CounterOrder; now: number }) => {
       sdk.client.fetch(`/admin/orders/${order.id}/${to}`, { method: "POST" }),
     onSuccess: (_, to) => {
       toast.success(
-        `${order.buyer_name} 様：${to === "ready" ? "準備完了" : "受け取り済み"}にしました`
+        t(to === "ready" ? "counter.markedReady" : "counter.markedCollected", buyer)
       )
       // The dashboard's own key for its order pages.
       void queryClient.invalidateQueries({ queryKey: ["orders"] })
     },
     onError: (error) =>
       toast.error(
-        // The browser's own message for a lost connection is in English.
+        // The browser's own message for a lost connection is always in English.
         error instanceof TypeError
-          ? "通信できませんでした。もう一度お試しください。"
+          ? t("counter.connectionError")
           : error.message
       ),
     networkMode: "always",
@@ -59,10 +61,12 @@ const OrderRow = ({ order, now }: { order: CounterOrder; now: number }) => {
   // Medusa can't take this one back, and the order leaves the screen.
   const collect = async () => {
     const isSure = await prompt({
-      title: `${order.buyer_name} 様にお渡ししましたか？`,
-      description: order.items.map((item) => `${item.name} × ${item.quantity}`).join("、"),
-      confirmText: "受け取り済みにする",
-      cancelText: "戻る",
+      title: t("counter.confirmTitle", buyer),
+      description: order.items
+        .map(({ name, quantity }) => t("common.item", { name, quantity }))
+        .join(t("common.listSeparator")),
+      confirmText: t("counter.confirm"),
+      cancelText: t("counter.back"),
       variant: "confirmation",
     })
     if (isSure) {
@@ -88,14 +92,14 @@ const OrderRow = ({ order, now }: { order: CounterOrder; now: number }) => {
         )}
         {isLate && (
           <Text size="small" leading="compact" className="text-ui-fg-error">
-            時間超過
+            {t("counter.late")}
           </Text>
         )}
       </div>
       <div className="min-w-48 flex-1">
         <div className="flex items-baseline gap-x-2">
           <Text size="large" leading="compact" weight="plus">
-            {order.buyer_name} 様
+            {t("common.buyer", buyer)}
           </Text>
           <Link
             to={`/orders/${order.id}`}
@@ -108,7 +112,7 @@ const OrderRow = ({ order, now }: { order: CounterOrder; now: number }) => {
           {order.items.map((item, index) => (
             <li key={index}>
               <Text>
-                {item.name} × {item.quantity}
+                {t("common.item", { name: item.name, quantity: item.quantity })}
               </Text>
             </li>
           ))}
@@ -116,7 +120,13 @@ const OrderRow = ({ order, now }: { order: CounterOrder; now: number }) => {
       </div>
       <div className="ml-auto flex items-center gap-x-4">
         <StatusBadge color={!order.is_paid ? "grey" : order.is_ready ? "green" : "orange"}>
-          {!order.is_paid ? "支払い確認中" : order.is_ready ? "受け取り待ち" : "準備待ち"}
+          {t(
+            !order.is_paid
+              ? "counter.unpaid"
+              : order.is_ready
+                ? "counter.toCollect"
+                : "counter.toPrepare"
+          )}
         </StatusBadge>
         <Button
           size="xlarge"
@@ -126,7 +136,7 @@ const OrderRow = ({ order, now }: { order: CounterOrder; now: number }) => {
           isLoading={move.isPending}
           onClick={() => (order.is_ready ? collect() : move.mutate("ready"))}
         >
-          {order.is_ready ? "受け取り済み" : "準備完了"}
+          {t(order.is_ready ? "counter.collected" : "counter.ready")}
         </Button>
       </div>
     </li>
@@ -154,6 +164,7 @@ const useNewOrderChime = (orders: CounterOrder[] | undefined) => {
 }
 
 const CounterPage = () => {
+  const { t } = useText()
   const { data, isPending, isError, dataUpdatedAt } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: () => sdk.client.fetch<{ orders: CounterOrder[] }>("/admin/counter"),
@@ -173,17 +184,20 @@ const CounterPage = () => {
   return (
     <Container className="divide-y p-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-4">
-        <Heading level="h1">受け取りカウンター</Heading>
+        <Heading level="h1">{t("counter.title")}</Heading>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {data && (
             <Text size="small" leading="compact" className="text-ui-fg-subtle">
-              準備待ち {toPrepare}件・受け取り待ち {orders.length - toPrepare}件
+              {t("counter.summary", {
+                toPrepare,
+                toCollect: orders.length - toPrepare,
+              })}
             </Text>
           )}
           <div className="flex items-center gap-x-2">
             <Switch id="chime" checked={chime.isOn} onCheckedChange={chime.turn} />
             <Label htmlFor="chime" size="small">
-              新しい注文の通知音
+              {t("counter.chime")}
             </Label>
           </div>
         </div>
@@ -191,14 +205,14 @@ const CounterPage = () => {
       {chime.isBlocked && (
         <output className="block px-6 py-4">
           <Text as="span" size="small" className="text-ui-fg-error">
-            まだ通知音を鳴らせません。画面を一度タップしてください。
+            {t("counter.chimeBlocked")}
           </Text>
         </output>
       )}
       {isError && (
         <div role="alert" className="px-6 py-4">
           <Text size="small" className="text-ui-fg-error">
-            最新の注文を取得できません。通信状況を確認してください。自動で再接続します。
+            {t("counter.loadError")}
           </Text>
         </div>
       )}
@@ -212,22 +226,28 @@ const CounterPage = () => {
         !isError && (
           <div className="px-6 py-10 text-center">
             <Text className="text-ui-fg-subtle">
-              {isPending ? "読み込み中" : "お渡しする注文はありません。"}
+              {isPending ? t("common.loading") : t("counter.empty")}
             </Text>
           </div>
         )
       )}
       <div className="px-6 py-4">
         <Text size="small" className="text-ui-fg-subtle">
-          受け取り時間の早い順です。新しい注文は自動で表示されます。受け取り時間から7日を過ぎた注文は、注文一覧で確認してください。
+          {t("counter.hint")}
         </Text>
       </div>
     </Container>
   )
 }
 
-export const config = defineRouteConfig({ label: "受け取りカウンター", nested: "/orders" })
+export const config = defineRouteConfig({
+  label: "counter.title",
+  translationNs: "shop",
+  nested: "/orders",
+})
 
-export const handle = { breadcrumb: () => "受け取りカウンター" }
+const Breadcrumb = () => useText().t("counter.title")
+
+export const handle = { breadcrumb: () => <Breadcrumb /> }
 
 export default CounterPage

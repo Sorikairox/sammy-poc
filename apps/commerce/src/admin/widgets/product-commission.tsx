@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { sdk } from "../lib/client"
 import { EarningsBreakdown, formatRate, toInput } from "../lib/earnings"
+import { useText } from "../lib/text"
 
 type Variant = {
   id: string
@@ -20,22 +21,20 @@ type Variant = {
   price: number | null
   cost: number | null
   tax_rate_bps: number | null
-  not_on_menu: string | null
+  not_on_menu:
+    | "price"
+    | "tax"
+    | "cost"
+    | "commission"
+    | "unpublished"
+    | "sold-out"
+    | null
 }
 
 type CommissionResponse = {
   currency: string
   rate_bps: number | null
   variants: Variant[]
-}
-
-const NOT_ON_MENU: Record<string, string> = {
-  price: "価格を設定してください",
-  tax: "設定の税地域で税率を設定してください",
-  cost: "原価を入力してください",
-  commission: "手数料を保存してください",
-  unpublished: "商品を公開してください",
-  "sold-out": "売り切れ",
 }
 
 /** `null` for anything that isn't a plain, positive number. Accepts "1,200" and full-width "１２００". */
@@ -52,6 +51,7 @@ const CommissionForm = ({
   productId: string
   data: CommissionResponse
 }) => {
+  const { t } = useText()
   const { currency, variants } = data
   const queryClient = useQueryClient()
   const [rate, setRate] = useState(
@@ -83,7 +83,7 @@ const CommissionForm = ({
       }),
     onSuccess: (saved) => {
       queryClient.setQueryData(["product-commission", productId], saved)
-      toast.success("原価と手数料を保存しました")
+      toast.success(t("product.saved"))
     },
     onError: (error) => toast.error(error.message),
   })
@@ -98,7 +98,7 @@ const CommissionForm = ({
     >
       <div className="flex flex-col gap-y-2 px-6 py-4">
         <Label size="small" weight="plus" htmlFor="commission-rate">
-          プラットフォーム手数料（粗利からカード決済手数料を引いた額に対する%）
+          {t("product.rate")}
         </Label>
         <Input
           id="commission-rate"
@@ -116,8 +116,11 @@ const CommissionForm = ({
           className={isRateValid ? "text-ui-fg-subtle" : "text-ui-fg-error"}
         >
           {isRateValid || (rateNumber !== null && rateNumber > 100)
-            ? `おすすめは${formatRate(SUGGESTED_COMMISSION_RATE_BPS)}です。${formatRate(MINIMUM_COMMISSION_RATE_BPS)}以上で自由に変更できます。`
-            : `手数料は${formatRate(MINIMUM_COMMISSION_RATE_BPS)}以上にしてください。`}
+            ? t("product.rateHint", {
+                suggested: formatRate(SUGGESTED_COMMISSION_RATE_BPS),
+                minimum: formatRate(MINIMUM_COMMISSION_RATE_BPS),
+              })
+            : t("product.rateTooLow", { minimum: formatRate(MINIMUM_COMMISSION_RATE_BPS) })}
         </Text>
       </div>
 
@@ -128,7 +131,10 @@ const CommissionForm = ({
           <div key={id} className="grid gap-6 px-6 py-4 md:grid-cols-2">
             <div className="flex flex-col gap-y-2">
               <Label size="small" weight="plus" htmlFor={`cost-${id}`}>
-                {variants.length > 1 ? `${title}の原価` : "原価"}（{currency === "JPY" ? "円" : currency}）
+                {t(variants.length > 1 ? "product.costOf" : "product.cost", {
+                  variant: title,
+                  currency: currency === "JPY" ? t("product.yen") : currency,
+                })}
               </Label>
               <Input
                 id={`cost-${id}`}
@@ -140,11 +146,13 @@ const CommissionForm = ({
               <div>
                 {variant.not_on_menu ? (
                   <Badge size="2xsmall" color="orange">
-                    メニューに非表示：{NOT_ON_MENU[variant.not_on_menu]}
+                    {t("product.hidden", {
+                      reason: t(`product.notOnMenu.${variant.not_on_menu}`),
+                    })}
                   </Badge>
                 ) : (
                   <Badge size="2xsmall" color="green">
-                    メニューに表示中
+                    {t("product.onMenu")}
                   </Badge>
                 )}
               </div>
@@ -152,7 +160,7 @@ const CommissionForm = ({
             {price !== null && taxRateBps !== null && cost !== null && isRateValid ? (
               <EarningsBreakdown
                 currency={currency}
-                commissionLabel={`プラットフォーム手数料（${formatRate(rateBps)}）`}
+                commissionLabel={t("earnings.commissionAt", { rate: formatRate(rateBps) })}
                 commission={calculateCommission([
                   {
                     quantity: 1,
@@ -166,7 +174,7 @@ const CommissionForm = ({
               />
             ) : (
               <Text size="small" leading="compact" className="text-ui-fg-subtle">
-                価格、税率、原価、手数料を入力すると、お店に残る金額が表示されます。
+                {t("product.incomplete")}
               </Text>
             )}
           </div>
@@ -175,8 +183,7 @@ const CommissionForm = ({
 
       <div className="flex items-center justify-between gap-x-4 px-6 py-4">
         <Text size="small" leading="compact" className="text-ui-fg-subtle">
-          1点だけ販売した場合の金額です。カード決済手数料は、Stripeの国内カードの標準料率（
-          {formatRate(CARD_FEE_RATE_BPS)}）による目安です。
+          {t("product.estimate", { rate: formatRate(CARD_FEE_RATE_BPS) })}
         </Text>
         <Button
           size="small"
@@ -185,7 +192,7 @@ const CommissionForm = ({
           disabled={!isRateValid || !isComplete}
           isLoading={save.isPending}
         >
-          保存
+          {t("product.save")}
         </Button>
       </div>
     </form>
@@ -193,6 +200,7 @@ const CommissionForm = ({
 }
 
 const ProductCommissionWidget = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
+  const { t } = useText()
   const { data, isPending, error } = useQuery({
     queryKey: ["product-commission", product.id],
     queryFn: () =>
@@ -202,7 +210,7 @@ const ProductCommissionWidget = ({ data: product }: DetailWidgetProps<AdminProdu
   return (
     <Container className="divide-y p-0">
       <div className="px-6 py-4">
-        <Heading level="h2">原価と手数料</Heading>
+        <Heading level="h2">{t("product.title")}</Heading>
       </div>
       {data?.variants.length ? (
         // Starts over when variants are added or removed.
@@ -214,7 +222,7 @@ const ProductCommissionWidget = ({ data: product }: DetailWidgetProps<AdminProdu
       ) : (
         <div className="px-6 py-4">
           <Text size="small" leading="compact" className="text-ui-fg-subtle">
-            {isPending ? "読み込み中" : (error?.message ?? "先にバリエーションを追加してください。")}
+            {isPending ? t("common.loading") : (error?.message ?? t("product.noVariants"))}
           </Text>
         </div>
       )}

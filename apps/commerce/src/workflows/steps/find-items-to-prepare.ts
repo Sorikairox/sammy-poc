@@ -5,6 +5,7 @@ import {
 } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import { assertCanHandOver, listPickupOrders } from "../../lib/pickup-orders"
+import { MESSAGES } from "../../lib/messages"
 
 type ItemsToPrepare = {
   shipping_option_id: string
@@ -52,7 +53,7 @@ export const findItemsToPrepareStep = createStep(
     if (items.length && !option) {
       throw new MedusaError(
         MedusaError.Types.NOT_ALLOWED,
-        "店頭受け取りの設定が見つかりません。"
+        MESSAGES.noPickupOption.ja
       )
     }
     return new StepResponse(

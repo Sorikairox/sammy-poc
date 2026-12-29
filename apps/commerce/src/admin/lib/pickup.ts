@@ -19,8 +19,8 @@ export const usePickup = (order: AdminOrder) =>
     retry: false,
   })
 
-export const formatPickupTime = (pickupAt: string) =>
-  new Intl.DateTimeFormat("ja-JP", {
+export const formatPickupTime = (pickupAt: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",

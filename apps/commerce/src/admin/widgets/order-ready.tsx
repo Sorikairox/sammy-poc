@@ -4,16 +4,18 @@ import { Button, Container, Text, toast } from "@medusajs/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { sdk } from "../lib/client"
 import { formatPickupTime, usePickup } from "../lib/pickup"
+import { useText } from "../lib/text"
 
 /** Only there while something is left to prepare. */
 const OrderReadyWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
+  const { t, locale } = useText()
   const queryClient = useQueryClient()
   const { data: pickup } = usePickup(order)
   const markReady = useMutation({
     mutationFn: () =>
       sdk.client.fetch(`/admin/orders/${order.id}/ready`, { method: "POST" }),
     onSuccess: async () => {
-      toast.success("準備完了にしました")
+      toast.success(t("order.markedReady"))
       // The dashboard's own key for orders. Awaited, so that the button can't be pressed again.
       await queryClient.invalidateQueries({ queryKey: ["orders"] })
     },
@@ -37,12 +39,12 @@ const OrderReadyWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
     <Container className="flex items-center justify-between gap-x-4 px-6 py-4">
       <div className="flex flex-col gap-y-1">
         <Text size="small" leading="compact" weight="plus">
-          {formatPickupTime(pickup.pickup_at)}　{pickup.buyer_name} 様
+          {`${formatPickupTime(pickup.pickup_at, locale)}　${t("common.buyer", { name: pickup.buyer_name })}`}
         </Text>
         <Text size="small" leading="compact" className="text-ui-fg-subtle">
           {isPaid
-            ? "商品がそろったら押してください。お客様の注文画面に表示されます。"
-            : "お支払いの確認中です。完了すると準備完了にできます。"}
+            ? t("order.readyHint")
+            : t("order.unpaidHint")}
         </Text>
       </div>
       <Button
@@ -52,7 +54,7 @@ const OrderReadyWidget = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
         isLoading={markReady.isPending}
         onClick={() => markReady.mutate()}
       >
-        準備完了
+        {t("order.ready")}
       </Button>
     </Container>
   )

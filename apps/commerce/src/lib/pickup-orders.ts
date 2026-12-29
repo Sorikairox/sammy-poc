@@ -3,6 +3,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { PLATFORM_MODULE } from "../modules/platform"
 import type PlatformModuleService from "../modules/platform/service"
+import { MESSAGES } from "./messages"
 
 export type PickupOrderLine = Sale & { itemId: string; name: string }
 
@@ -111,18 +112,18 @@ export function assertCanHandOver(
   order: PickupOrder | undefined
 ): asserts order is PickupOrder {
   if (!order) {
-    throw new MedusaError(MedusaError.Types.NOT_FOUND, "注文が見つかりません。")
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, MESSAGES.orderNotFound.ja)
   }
   if (order.status === "cancelled" || order.isRefunded) {
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
-      "この注文は、キャンセルまたは返金済みです。"
+      MESSAGES.orderCancelled.ja
     )
   }
   if (!order.isPaid) {
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
-      "この注文は、お支払いがまだ完了していません。"
+      MESSAGES.orderUnpaid.ja
     )
   }
 }

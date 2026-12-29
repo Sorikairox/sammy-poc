@@ -1,6 +1,7 @@
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import { assertCanHandOver, listPickupOrders } from "../../lib/pickup-orders"
+import { MESSAGES } from "../../lib/messages"
 
 /** Empty when the buyer has everything already. */
 export const findFulfillmentsToCollectStep = createStep(
@@ -23,7 +24,7 @@ export const findFulfillmentsToCollectStep = createStep(
     if (!pickup.isAllPrepared) {
       throw new MedusaError(
         MedusaError.Types.NOT_ALLOWED,
-        "先に、すべての商品を準備完了にしてください。"
+        MESSAGES.notAllReady.ja
       )
     }
     return new StepResponse(

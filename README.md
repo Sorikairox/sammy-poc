@@ -49,6 +49,8 @@ Shop owners set each product's cost and commission on its page in the Medusa adm
 
 `provision` creates the tenant's schema, runs all migrations, sets the shop up for pickup and registers it with the API. Run it again to migrate the tenant after an upgrade, or to apply a changed profile (its theme, hours and address; currency, country and tax rates are only read the first time). Pass `--url` when Medusa doesn't run on localhost. In production, `pnpm build` once, then `pnpm tenant start <slug> --port <port>` for each tenant.
 
+The admin starts in Japanese. To use it in English, open the user menu, プロフィール設定, edit the profile and change 言語.
+
 ## Payments
 
 Each shop has its own Stripe account, connected to ours with Stripe Connect. Payments are direct charges: the buyer pays the shop, Stripe takes its fee from the shop, and our commission moves to our account in the same payment (`application_fee_amount`).
