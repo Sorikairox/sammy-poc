@@ -1,7 +1,9 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { Button, clx, Container, Heading, StatusBadge, Text, toast, usePrompt } from "@medusajs/ui"
+import { Button, clx, Container, Heading, Label, StatusBadge, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
+import { useChime } from "../../lib/chime"
 import { sdk } from "../../lib/client"
 
 type CounterOrder = {
@@ -131,17 +133,40 @@ const OrderRow = ({ order, now }: { order: CounterOrder; now: number }) => {
   )
 }
 
+/** Rings for orders that got paid since the screen was opened, not for those already there. */
+const useNewOrderChime = (orders: CounterOrder[] | undefined) => {
+  const chime = useChime()
+  const { play } = chime
+  const known = useRef<Set<string> | null>(null)
+
+  useEffect(() => {
+    if (!orders) {
+      return
+    }
+    const paid = orders.filter((order) => order.is_paid).map(({ id }) => id)
+    if (known.current && paid.some((id) => !known.current?.has(id))) {
+      play()
+    }
+    known.current = new Set([...(known.current ?? []), ...paid])
+  }, [orders, play])
+
+  return chime
+}
+
 const CounterPage = () => {
   const { data, isPending, isError, dataUpdatedAt } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: () => sdk.client.fetch<{ orders: CounterOrder[] }>("/admin/counter"),
     refetchInterval: REFRESH_MS,
+    // Staff may have another tab open, and still need to hear new orders.
+    refetchIntervalInBackground: true,
     refetchOnWindowFocus: true,
     retry: false,
     // By default, both wait silently while offline: staff would trust an old
     // list, and a press would only count once the connection is back.
     networkMode: "always",
   })
+  const chime = useNewOrderChime(data?.orders)
   const orders = data?.orders ?? []
   const toPrepare = orders.filter((order) => !order.is_ready).length
 
@@ -149,12 +174,27 @@ const CounterPage = () => {
     <Container className="divide-y p-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-4">
         <Heading level="h1">受け取りカウンター</Heading>
-        {data && (
-          <Text size="small" leading="compact" className="text-ui-fg-subtle">
-            準備待ち {toPrepare}件・受け取り待ち {orders.length - toPrepare}件
-          </Text>
-        )}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {data && (
+            <Text size="small" leading="compact" className="text-ui-fg-subtle">
+              準備待ち {toPrepare}件・受け取り待ち {orders.length - toPrepare}件
+            </Text>
+          )}
+          <div className="flex items-center gap-x-2">
+            <Switch id="chime" checked={chime.isOn} onCheckedChange={chime.turn} />
+            <Label htmlFor="chime" size="small">
+              新しい注文の通知音
+            </Label>
+          </div>
+        </div>
       </div>
+      {chime.isBlocked && (
+        <output className="block px-6 py-4">
+          <Text as="span" size="small" className="text-ui-fg-error">
+            まだ通知音を鳴らせません。画面を一度タップしてください。
+          </Text>
+        </output>
+      )}
       {isError && (
         <div role="alert" className="px-6 py-4">
           <Text size="small" className="text-ui-fg-error">
