@@ -1,6 +1,6 @@
 import type { Sale } from "@sammy/commission"
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { PLATFORM_MODULE } from "../modules/platform"
 import type PlatformModuleService from "../modules/platform/service"
 
@@ -11,7 +11,10 @@ type Filters = {
   order_id?: string
   buyer_id?: string
   request_id?: string
+  pickup_at?: { $gte: Date }
 }
+
+type Options = { take: number | null; order: Record<string, "ASC" | "DESC"> }
 
 type Fulfillment = {
   canceled_at?: Date | string | null
@@ -34,18 +37,16 @@ function statusOf(order: { status: string; fulfillments?: Fulfillment[] | null }
     : "ready"
 }
 
-/** Newest first. */
+/** The newest hundred first, unless asked otherwise. */
 export async function listPickupOrders(
   container: MedusaContainer,
-  filters: Filters
+  filters: Filters,
+  options: Options = { take: 100, order: { placed_at: "DESC" } }
 ) {
   const platform = container.resolve<PlatformModuleService>(PLATFORM_MODULE)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
 
-  const rows = await platform.listPickupOrders(filters, {
-    take: 100,
-    order: { placed_at: "DESC" },
-  })
+  const rows = await platform.listPickupOrders(filters, options)
   if (!rows.length) {
     return []
   }
@@ -53,7 +54,10 @@ export async function listPickupOrders(
     entity: "order",
     fields: [
       "id",
+      "display_id",
       "status",
+      "items.quantity",
+      "items.detail.fulfilled_quantity",
       "currency_code",
       "fulfillments.canceled_at",
       "fulfillments.delivered_at",
@@ -77,11 +81,18 @@ export async function listPickupOrders(
     const lines = row.lines as unknown as PickupOrderLine[]
     return {
       id: row.id,
+      orderId: row.order_id,
+      displayId: order.display_id,
       buyerId: row.buyer_id,
       buyerName: row.buyer_name,
       requestId: row.request_id,
       paymentId: row.payment_id,
       status: statusOf(order),
+      /** Shops can also prepare a part of an order, with Medusa's own form. */
+      isAllPrepared: (order.items ?? []).every(
+        (item) =>
+          Number(item?.detail?.fulfilled_quantity ?? 0) >= Number(item?.quantity ?? 0)
+      ),
       isPaid: sumOf("captured_amount") > 0,
       isRefunded: sumOf("refunded_amount") > 0,
       currency: order.currency_code.toUpperCase(),
@@ -91,6 +102,29 @@ export async function listPickupOrders(
       lines,
     }
   })
+}
+
+type PickupOrder = Awaited<ReturnType<typeof listPickupOrders>>[number]
+
+/** Shop owners read these errors. */
+export function assertCanHandOver(
+  order: PickupOrder | undefined
+): asserts order is PickupOrder {
+  if (!order) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "注文が見つかりません。")
+  }
+  if (order.status === "cancelled" || order.isRefunded) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      "この注文は、キャンセルまたは返金済みです。"
+    )
+  }
+  if (!order.isPaid) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      "この注文は、お支払いがまだ完了していません。"
+    )
+  }
 }
 
 export const pickupOrderLock = (buyerId: string, requestId: string) =>

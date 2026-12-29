@@ -4,14 +4,14 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
-import { listPickupOrders } from "../../lib/pickup-orders"
+import { assertCanHandOver, listPickupOrders } from "../../lib/pickup-orders"
 
 type ItemsToPrepare = {
   shipping_option_id: string
   items: { id: string; quantity: number }[]
 }
 
-/** Nothing when the whole order is ready already. Shop owners read these errors. */
+/** Nothing when the whole order is ready already. */
 export const findItemsToPrepareStep = createStep(
   "find-items-to-prepare",
   async ({ order_id }: { order_id: string }, { container }) => {
@@ -38,22 +38,8 @@ export const findItemsToPrepareStep = createStep(
         pagination: { take: 1, order: { created_at: "ASC" } },
       }),
     ])
-    if (!pickup || !order) {
-      throw new MedusaError(MedusaError.Types.NOT_FOUND, "注文が見つかりません。")
-    }
-    if (pickup.status === "cancelled" || pickup.isRefunded) {
-      throw new MedusaError(
-        MedusaError.Types.NOT_ALLOWED,
-        "キャンセルまたは返金済みの注文は、準備完了にできません。"
-      )
-    }
-    if (!pickup.isPaid) {
-      throw new MedusaError(
-        MedusaError.Types.NOT_ALLOWED,
-        "お支払いがまだ完了していないため、準備完了にできません。"
-      )
-    }
-    const items = (order.items ?? []).flatMap((item) => {
+    assertCanHandOver(pickup)
+    const items = (order?.items ?? []).flatMap((item) => {
       if (!item) {
         return []
       }
