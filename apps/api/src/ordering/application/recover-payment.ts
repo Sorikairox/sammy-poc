@@ -24,7 +24,7 @@ export class RecoverPayment {
     if (payment?.status !== "authorized") return "done";
 
     const order = await this.orders.findByRequest(tenantId, payment.buyerId, payment.requestId);
-    if (order?.paymentId === paymentId) {
+    if (order?.paymentId === paymentId && order.status !== "cancelled") {
       await this.settle.execute(order);
     } else if (!order && this.clock.now().getTime() - authorizedAt.getTime() < PATIENCE) {
       return "retry";

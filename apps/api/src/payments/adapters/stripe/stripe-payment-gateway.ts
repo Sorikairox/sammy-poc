@@ -1,6 +1,11 @@
 import Stripe from "stripe";
 import { DomainError } from "../../../shared/domain-error.js";
-import { type Payment, PaymentGateway, type PaymentRequest } from "../../application/payment-gateway.port.js";
+import {
+  type Payment,
+  PaymentGateway,
+  type PaymentRequest,
+  type RefundStatus,
+} from "../../application/payment-gateway.port.js";
 import type { StripeAccountStore } from "./stripe-account-store.js";
 
 const STATUS: Partial<Record<Stripe.PaymentIntent.Status, Payment["status"]>> = {
@@ -76,6 +81,41 @@ export class StripePaymentGateway extends PaymentGateway {
     const payment = await this.find(tenantId, paymentId);
     if (!payment || payment.status === "captured" || payment.status === "failed") return;
     await this.stripe.paymentIntents.cancel(paymentId, {}, await this.account(tenantId));
+  }
+
+  async refund(tenantId: string, paymentId: string): Promise<void> {
+    try {
+      await this.cancel(tenantId, paymentId);
+    } catch (error) {
+      // It may have been captured in the meantime.
+      if (!(await this.hasStatus(tenantId, paymentId, "captured"))) throw error;
+    }
+    const payment = await this.find(tenantId, paymentId);
+    if (!payment) throw new Error(`${tenantId} has no payment ${paymentId}`);
+    if (payment.status === "failed") return;
+    try {
+      // Without an amount: whatever the shop hasn't refunded already. Without
+      // `refund_application_fee`: we keep our commission.
+      await this.stripe.refunds.create({ payment_intent: paymentId }, await this.account(tenantId));
+    } catch (error) {
+      // Stripe refuses to refund twice.
+      if ((await this.refundStatus(tenantId, paymentId)) === "none") throw error;
+      return;
+    }
+    if ((await this.refundStatus(tenantId, paymentId)) === "none") throw new Error(`The refund of ${paymentId} failed`);
+  }
+
+  async refundStatus(tenantId: string, paymentId: string): Promise<RefundStatus> {
+    const payment = await this.find(tenantId, paymentId);
+    if (payment?.status === "failed") return "done";
+    if (payment?.status !== "captured") return "none";
+
+    const refunds = await this.stripe.refunds.list({ payment_intent: paymentId, limit: 100 }, await this.account(tenantId));
+    const sumOf = (...statuses: (string | null)[]) =>
+      refunds.data.filter(({ status }) => statuses.includes(status)).reduce((sum, { amount }) => sum + amount, 0);
+    const done = sumOf("succeeded");
+    if (done >= payment.amount) return "done";
+    return done + sumOf("pending", "requires_action") >= payment.amount ? "pending" : "none";
   }
 
   private async hasStatus(tenantId: string, paymentId: string, status: Payment["status"]): Promise<boolean> {

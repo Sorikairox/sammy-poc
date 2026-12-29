@@ -33,6 +33,9 @@ export function OrderPage() {
   }
   return (
     <PageLayout title={STATUS[order.status]}>
+      {order.status === "cancelled" && (
+        <p className="mb-8">お支払いは全額返金されます。反映までの日数は、カード会社によって異なります。</p>
+      )}
       <p className="text-muted">受け取り時間</p>
       <p className="text-6xl font-extrabold tracking-tight tabular-nums">{formatTime(order.pickupAt, shop.timeZone)}</p>
       <p className="mt-2 mb-12">

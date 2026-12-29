@@ -41,6 +41,29 @@ const Row = ({
   </div>
 )
 
+/** What a refunded order costs the shop: neither Stripe nor the platform gives its fee back. */
+export const RefundBreakdown = ({
+  commission,
+  currency,
+}: {
+  commission: Commission
+  currency: string
+}) => {
+  const money = (amount: number) => formatMoney(amount, currency)
+  return (
+    <div className="flex flex-col gap-y-2">
+      <Row label="お客様への返金額" value={money(commission.revenue)} />
+      <Row label="カード決済手数料（目安）" value={money(-commission.cardFee)} />
+      <Row label="プラットフォーム手数料" value={money(-commission.amount)} />
+      <Row
+        label="お店の負担額（原価を除く）"
+        value={money(-commission.cardFee - commission.amount)}
+        isTotal
+      />
+    </div>
+  )
+}
+
 /** From what the buyer pays to what is left for the shop. */
 export const EarningsBreakdown = ({
   commission,

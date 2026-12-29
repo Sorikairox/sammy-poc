@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { DomainError } from "../../../shared/domain-error.js";
-import { type Payment, PaymentGateway, type PaymentRequest } from "../../application/payment-gateway.port.js";
+import { type Payment, PaymentGateway, type PaymentRequest, type RefundStatus } from "../../application/payment-gateway.port.js";
 
 /**
  * Accepts every payment and remembers it. The tokens "decline" and
@@ -8,6 +8,7 @@ import { type Payment, PaymentGateway, type PaymentRequest } from "../../applica
  */
 export class InMemoryPaymentGateway extends PaymentGateway {
   private readonly byToken = new Map<string, Payment>();
+  private readonly refunded = new Set<string>();
 
   async authorize(request: PaymentRequest, token: string): Promise<Payment> {
     if (token.startsWith("decline")) throw new DomainError("invalid", "カードが承認されませんでした");
@@ -34,6 +35,17 @@ export class InMemoryPaymentGateway extends PaymentGateway {
   async cancel(tenantId: string, paymentId: string): Promise<void> {
     const payment = this.get(tenantId, paymentId);
     if (payment && payment.status !== "captured") payment.status = "failed";
+  }
+
+  /** Orders may outlive this memory. Play money from before a restart needs no giving back. */
+  async refund(tenantId: string, paymentId: string): Promise<void> {
+    await this.cancel(tenantId, paymentId);
+    this.refunded.add(`${tenantId}:${paymentId}`);
+  }
+
+  async refundStatus(tenantId: string, paymentId: string): Promise<RefundStatus> {
+    const isBack = this.refunded.has(`${tenantId}:${paymentId}`) || this.get(tenantId, paymentId)?.status === "failed";
+    return isBack ? "done" : "none";
   }
 
   /** What the buyer's bank would do. */

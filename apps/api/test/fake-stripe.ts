@@ -10,6 +10,9 @@ type Json = Record<string, any>;
 export async function fakeStripe(port = 0) {
   const intents = new Map<string, Json>();
   const accounts = new Map<string, Json>();
+  const refunds: Json[] = [];
+  /** `short`: the shop's balance doesn't cover a refund. */
+  const balance = { short: false };
   const answers = new Map<string, [number, Json]>();
 
   const newAccount = (body: Json): Json => {
@@ -39,7 +42,21 @@ export async function fakeStripe(port = 0) {
     return [200, intent];
   };
 
-  const route = (method: string, path: string, account: string, body: Json): [number, Json] => {
+  const refundsOf = (id: string) => refunds.filter(({ payment_intent }) => payment_intent === id);
+  const newRefund = (account: string, body: Json): [number, Json] => {
+    const intent = intents.get(body.payment_intent);
+    if (intent?.account !== account) return failure(404, "invalid_request_error", "No such payment_intent");
+    if (intent.status !== "succeeded") return failure(400, "invalid_request_error", "Nothing to refund");
+    const left = intent.amount - refundsOf(intent.id).reduce((sum, { amount }) => sum + amount, 0);
+    if (left <= 0) return failure(400, "invalid_request_error", "Already refunded");
+    const refund = { ...body, id: `re_${refunds.length + 1}`, object: "refund", amount: Number(body.amount ?? left) };
+    refunds.push({ ...refund, status: balance.short ? "pending" : "succeeded" });
+    return [200, refunds.at(-1)!];
+  };
+
+  const route = (method: string, path: string, account: string, body: Json, query: URLSearchParams): [number, Json] => {
+    if (path === "/v1/refunds" && method === "POST") return newRefund(account, body);
+    if (path === "/v1/refunds") return [200, { object: "list", data: refundsOf(query.get("payment_intent") ?? "") }];
     if (path === "/v2/core/accounts" && method === "POST") return [200, newAccount(body)];
     if (path === "/v2/core/account_links") return [200, { url: `https://connect.stripe.example/${body.account}` }];
     if (path.startsWith("/v2/core/accounts/")) return [200, accounts.get(path.split("/")[4]) ?? {}];
@@ -57,13 +74,13 @@ export async function fakeStripe(port = 0) {
   };
 
   const server = createServer(async (request, response) => {
-    const { pathname } = new URL(request.url ?? "", "http://stripe");
+    const { pathname, searchParams } = new URL(request.url ?? "", "http://stripe");
     const text = await read(request);
     const isJson = request.headers["content-type"]?.includes("json");
     const body = isJson && text ? JSON.parse(text) : Object.fromEntries(new URLSearchParams(text));
     const account = String(request.headers["stripe-account"] ?? "");
     const key = request.headers["idempotency-key"] && `${account}:${request.headers["idempotency-key"]}`;
-    const answer = (key && answers.get(key)) || route(request.method ?? "", pathname, account, body);
+    const answer = (key && answers.get(key)) || route(request.method ?? "", pathname, account, body, searchParams);
     if (key) answers.set(key, answer);
     response.writeHead(answer[0], { "content-type": "application/json" }).end(JSON.stringify(answer[1]));
   });
@@ -73,6 +90,8 @@ export async function fakeStripe(port = 0) {
     url: `http://localhost:${(server.address() as AddressInfo).port}`,
     intents,
     accounts,
+    refunds,
+    balance,
     /** What finishing Stripe's onboarding does. */
     approve(accountId: string): void {
       accounts.get(accountId)!.configuration.merchant.capabilities.card_payments.status = "active";

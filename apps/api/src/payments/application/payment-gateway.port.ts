@@ -21,6 +21,13 @@ export interface Payment extends PaymentRequest {
   clientSecret: string | null;
 }
 
+/**
+ * Whether the buyer has the whole amount back.
+ * - `none`: not all of it, and nothing is on its way.
+ * - `pending`: it leaves once the shop's balance covers it.
+ */
+export type RefundStatus = "none" | "pending" | "done";
+
 /** Money goes straight to the shop's own merchant account. The platform's fee leaves it in the same payment. */
 export abstract class PaymentGateway {
   /**
@@ -33,4 +40,10 @@ export abstract class PaymentGateway {
   abstract capture(tenantId: string, paymentId: string): Promise<void>;
   /** Gives held money back. Never cancels a captured payment. */
   abstract cancel(tenantId: string, paymentId: string): Promise<void>;
+  /**
+   * Gives the buyer everything back, whether the money is held or taken. The
+   * shop pays for it: the platform keeps its fee. Doing it again changes nothing.
+   */
+  abstract refund(tenantId: string, paymentId: string): Promise<void>;
+  abstract refundStatus(tenantId: string, paymentId: string): Promise<RefundStatus>;
 }

@@ -5,6 +5,7 @@ import type { Database } from "../shared/postgres/database.js";
 import { DATABASE } from "../shared/postgres/database.module.js";
 import { PaymentAccountController } from "./adapters/http/payment-account.controller.js";
 import { PaymentsController } from "./adapters/http/payments.controller.js";
+import { RefundsController } from "./adapters/http/refunds.controller.js";
 import { InMemoryPaymentAccounts } from "./adapters/in-memory/in-memory-payment-accounts.js";
 import { InMemoryPaymentGateway } from "./adapters/in-memory/in-memory-payment-gateway.js";
 import { StripeAccountStore } from "./adapters/stripe/stripe-account-store.js";
@@ -23,7 +24,7 @@ export interface StripeConnection {
 }
 
 @Module({
-  controllers: [PaymentsController, PaymentAccountController],
+  controllers: [PaymentsController, PaymentAccountController, RefundsController],
   providers: [
     {
       provide: STRIPE,

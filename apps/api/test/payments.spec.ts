@@ -12,6 +12,7 @@ import { StripePaymentAccounts } from "../src/payments/adapters/stripe/stripe-pa
 import { StripePaymentGateway } from "../src/payments/adapters/stripe/stripe-payment-gateway.js";
 import { PaymentGateway } from "../src/payments/application/payment-gateway.port.js";
 import { STRIPE } from "../src/payments/payments.module.js";
+import { platformToken } from "../src/shared/medusa/medusa-client.js";
 import { Clock } from "../src/shared/clock.port.js";
 import type { Database } from "../src/shared/postgres/database.js";
 import { demoTenants } from "../src/tenancy/adapters/in-memory/demo-tenants.js";
@@ -123,6 +124,24 @@ describe.each([
       await expect(gateway.authorize(payment(), "decline")).rejects.toMatchObject({ kind: "invalid" });
     });
 
+    it("refunds a taken payment in full, once", async () => {
+      const gateway = create();
+      const { id } = await gateway.authorize(payment(), "ok");
+      await gateway.capture("tenant_kumo", id);
+      expect(await gateway.refundStatus("tenant_kumo", id)).toBe("none");
+      await gateway.refund("tenant_kumo", id);
+      await gateway.refund("tenant_kumo", id);
+      expect(await gateway.refundStatus("tenant_kumo", id)).toBe("done");
+    });
+
+    it("refunds held money by letting go of it", async () => {
+      const gateway = create();
+      const { id } = await gateway.authorize(payment(), "ok");
+      await gateway.refund("tenant_kumo", id);
+      expect(await gateway.find("tenant_kumo", id)).toMatchObject({ status: "failed" });
+      expect(await gateway.refundStatus("tenant_kumo", id)).toBe("done");
+    });
+
     it("keeps payments within their shop", async () => {
       const gateway = create();
       const held = await gateway.authorize(payment(), "ok");
@@ -132,12 +151,57 @@ describe.each([
   },
 );
 
+describe("StripePaymentGateway refunds", () => {
+  const taken = async () => {
+    const gateway = new StripePaymentGateway(client, store);
+    const { id } = await gateway.authorize(payment(), "ok");
+    await gateway.capture("tenant_kumo", id);
+    return { gateway, id, refunds: () => stripe.refunds.filter(({ payment_intent }) => payment_intent === id) };
+  };
+
+  it("keeps our commission", async () => {
+    const { gateway, id, refunds } = await taken();
+    await gateway.refund("tenant_kumo", id);
+    expect(refunds()).toEqual([expect.objectContaining({ amount: 1240, status: "succeeded" })]);
+    expect(refunds()[0]).not.toHaveProperty("refund_application_fee");
+  });
+
+  it("gives back only what the shop hasn't refunded itself", async () => {
+    const { gateway, id, refunds } = await taken();
+    const stripeAccount = (await store.accountOf("tenant_kumo"))!;
+    await client.refunds.create({ payment_intent: id, amount: 240 }, { stripeAccount });
+    expect(await gateway.refundStatus("tenant_kumo", id)).toBe("none");
+    await gateway.refund("tenant_kumo", id);
+    expect(refunds().map(({ amount }) => amount)).toEqual([240, 1000]);
+    expect(await gateway.refundStatus("tenant_kumo", id)).toBe("done");
+  });
+
+  it("waits for the shop's balance, and notices when Stripe gives up", async () => {
+    const { gateway, id, refunds } = await taken();
+    stripe.balance.short = true;
+    await gateway.refund("tenant_kumo", id);
+    stripe.balance.short = false;
+    expect(await gateway.refundStatus("tenant_kumo", id)).toBe("pending");
+    refunds()[0].status = "failed";
+    expect(await gateway.refundStatus("tenant_kumo", id)).toBe("none");
+  });
+
+  it("refuses another shop's payment", async () => {
+    const { gateway, id, refunds } = await taken();
+    await expect(gateway.refund("tenant_lumbre", id)).rejects.toThrow();
+    expect(refunds()).toEqual([]);
+  });
+});
+
 describe("Orders paid with Stripe (e2e)", () => {
   const HOST = "kumo.localhost";
   const WEBHOOK_SECRET = "whsec_test";
   let app: NestExpressApplication;
   let cookie: string;
-  let now = new Date("2026-06-10T01:00:00Z");
+  let now: Date;
+  beforeEach(() => {
+    now = new Date("2026-06-10T01:00:00Z");
+  });
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -233,6 +297,36 @@ describe("Orders paid with Stripe (e2e)", () => {
     now = new Date("2026-06-10T01:11:00Z");
     await webhook(held.id).expect(204);
     expect(stripe.intents.get(held.id)?.status).toBe("canceled");
+  });
+
+  it("refunds for the shop's own Medusa only", async () => {
+    await post("/orders", order({ token: "ok" })).expect(201);
+    const path = `/api/shop-instance/payments/${latest().id}/refund`;
+    const refund = (token: string) =>
+      request(app.getHttpServer()).post(path).set("host", HOST).set("authorization", `Bearer ${token}`);
+    process.env.COMMERCE_PLATFORM_SECRET = "a secret for tests";
+    try {
+      await request(app.getHttpServer()).post(path).set("host", HOST).set("cookie", cookie).expect(401);
+      await refund(platformToken("a secret for tests", "tenant_lumbre")).expect(401);
+      const { body } = await refund(platformToken("a secret for tests", "tenant_kumo")).expect(200);
+      expect(body).toEqual({ status: "done" });
+    } finally {
+      delete process.env.COMMERCE_PLATFORM_SECRET;
+    }
+  });
+
+  it("doesn't take the money for an order cancelled in the meantime", async () => {
+    vi.spyOn(app.get(PaymentGateway), "capture").mockRejectedValueOnce(new Error("Connection lost"));
+    const placed = order({ token: "ok" });
+    await post("/orders", placed).expect(500);
+    const { id, metadata } = latest();
+    const orders = app.get(OrderRepository);
+    const stored = await orders.findByRequest("tenant_kumo", metadata.buyerId, placed.requestId);
+    stored!.status = "cancelled";
+    await webhook(id).expect(204);
+    expect(stripe.intents.get(id)?.status).toBe("canceled");
+    const again = await post("/orders", placed).expect(201);
+    expect(again.body.order.status).toBe("cancelled");
   });
 
   it("only listens to Stripe", async () => {

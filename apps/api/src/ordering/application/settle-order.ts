@@ -13,7 +13,13 @@ export class SettleOrder {
   ) {}
 
   async execute(order: Order): Promise<void> {
-    await this.payments.capture(order.tenantId, order.paymentId);
+    if (order.status === "cancelled") {
+      // Its hold is released. When the money was taken first, our commission stays.
+      const payment = await this.payments.find(order.tenantId, order.paymentId);
+      if (payment?.status !== "captured") return;
+    } else {
+      await this.payments.capture(order.tenantId, order.paymentId);
+    }
     await this.ledger.record({
       ...calculateCommission(order.lines),
       tenantId: order.tenantId,

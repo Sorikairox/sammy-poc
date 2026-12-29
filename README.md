@@ -62,7 +62,7 @@ Without Stripe keys, payments are play money. To use Stripe, start with a sandbo
 
 The money is held first, then the order is saved, then the money is taken, so nobody pays for an order that doesn't exist. The webhook finishes what stops halfway: it takes the money for a saved order, and releases it after ten minutes when there is none.
 
-When a shop refunds an order, the buyer gets the full amount back from the shop's Stripe balance. We keep our commission, so the shop bears it.
+When a shop cancels an order in Medusa, the buyer automatically gets the full amount back from the shop's Stripe balance. We keep our commission and Stripe keeps its card fee, so the shop bears both. If the refund fails, the order isn't cancelled. If the shop's balance is too low, Stripe holds the refund until there is enough, and gives up after 45 days: the order's page in Medusa shows where it stands.
 
 ## API settings
 
@@ -78,7 +78,6 @@ When a shop refunds an order, the buyer gets the full amount back from the shop'
 
 ## What's next
 
-1. Automatic refunds. Cancelling an order in Medusa doesn't refund it: the shop does that in its Stripe dashboard.
-2. The tax on food goes from 8% to 1% on 1 April 2027, for two years. Every shop's reduced rate has to change that day, for orders picked up from then on.
-3. PayPay, and Apple Pay and Google Pay. Cards only for now.
-4. A way for shop owners to edit their theme. Until then it comes from `tenants/<slug>.json`.
+1. The tax on food goes from 8% to 1% on 1 April 2027, for two years. Every shop's reduced rate has to change that day, for orders picked up from then on.
+2. PayPay, and Apple Pay and Google Pay. Cards only for now.
+3. A way for shop owners to edit their theme. Until then it comes from `tenants/<slug>.json`.
