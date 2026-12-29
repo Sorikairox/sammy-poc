@@ -40,6 +40,7 @@ TypeScript only. `README.md` has the commands.
 - Stripe Connect with direct charges, on the shop's own account. The shop pays Stripe's fee, and ours is `application_fee_amount`. Never charge on the platform's account.
 - Only the API holds Stripe's keys. A shop's Medusa asks the API, at `/api/shop-instance`, with its own token.
 - Hold the money, save the order, take the money. `SettleOrder` and `RecoverPayment` must stay safe to repeat.
+- We keep our commission when a shop refunds: the buyer gets everything back, and the shop pays the difference. Never set `refund_application_fee`.
 - A payment's shop is the owner of its Stripe account, never its metadata: shops can edit that.
 
 **Money** is an integer in the currency's minor unit (JPY has none). Medusa stores decimal amounts: `apps/commerce/src/lib` converts, so nothing outside Medusa sees them.

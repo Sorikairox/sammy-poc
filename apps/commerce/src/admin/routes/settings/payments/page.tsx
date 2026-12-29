@@ -84,6 +84,9 @@ const PaymentsPage = () => {
           代金はお店のStripeアカウントに直接入ります。Stripeのカード決済手数料（国内カードは
           {formatRate(CARD_FEE_RATE_BPS)}）と、商品ごとに設定したプラットフォーム手数料は、お支払いのたびに自動で差し引かれます。
         </Text>
+        <Text size="small" className="text-ui-fg-subtle mt-2">
+          返金した場合、プラットフォーム手数料はお店に戻りません。お客様への返金は全額、お店のStripe残高から支払われます。
+        </Text>
       </div>
     </Container>
   )
