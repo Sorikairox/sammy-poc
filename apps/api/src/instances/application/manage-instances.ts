@@ -1,7 +1,7 @@
 import type { Clock } from "../../shared/clock.port.js";
 import { DomainError } from "../../shared/domain-error.js";
 import type { RegisteredShop, TenantRegistry } from "../../tenancy/application/tenant-registry.port.js";
-import { createTenant, type Tenant } from "../../tenancy/domain/tenant.js";
+import { createTenant, type TenantProfile } from "../../tenancy/domain/tenant.js";
 import { choosePort, type Instance, type InstanceState, restartDelay, type ShopSetup, STABLE_AFTER } from "../domain/instance.js";
 import type { InstanceRuntime } from "./instance-runtime.port.js";
 
@@ -63,12 +63,12 @@ export class ManageInstances {
   }
 
   /** Creates the shop and opens it. For one that exists, does the same as `update` and opens it. */
-  async create(tenant: Omit<Tenant, "running">, setup: ShopSetup, port?: number): Promise<void> {
+  async create(tenant: TenantProfile, setup: ShopSetup, port?: number): Promise<void> {
     await this.provision(tenant, setup, true, port);
   }
 
   /** Applies a changed profile and new migrations. A stopped shop stays stopped. */
-  async update(tenant: Omit<Tenant, "running">, setup: ShopSetup): Promise<void> {
+  async update(tenant: TenantProfile, setup: ShopSetup): Promise<void> {
     const shop = await this.find(tenant.slug);
     await this.provision(tenant, setup, shop.running);
   }
@@ -113,13 +113,13 @@ export class ManageInstances {
   }
 
   private async provision(
-    profile: Omit<Tenant, "running">,
+    profile: TenantProfile,
     setup: ShopSetup,
     open: boolean,
     wantedPort?: number,
   ): Promise<void> {
     // Refuses a bad theme before anything is created.
-    const tenant = createTenant({ ...profile, running: false });
+    const tenant = createTenant(profile);
     this.begin(tenant.slug, tenant.name, "provisioning", () => {
       // One after the other: two new shops would otherwise get the same port, and
       // schemas share their database's extensions.

@@ -95,6 +95,14 @@ const en: typeof ja = {
       connectionError: "Connection failed. Please try again.",
     },
     dashboard: { title: "Dashboard" },
+    nextDay: {
+      title: "Next-day orders after closing",
+      on: "On: after today's last pickup time, customers can order for your next open day.",
+      off: "Off: ordering closes after today's last pickup time, and opens again at midnight.",
+      turnedOn: "Customers can order for the next open day after closing",
+      turnedOff: "Customers can only order for the same day",
+      loadError: "Couldn't check this setting. Please reload the page.",
+    },
     stock: {
       title: "Stock",
       summary: "{{soldOut}} sold out",

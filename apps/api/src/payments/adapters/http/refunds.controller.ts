@@ -3,7 +3,7 @@ import { Public } from "@nestjs/authentication";
 import { CurrentTenant } from "../../../tenancy/adapters/http/current-tenant.decorator.js";
 import type { Tenant } from "../../../tenancy/domain/tenant.js";
 import { PaymentGateway, type RefundStatus } from "../../application/payment-gateway.port.js";
-import { ShopInstanceGuard } from "./shop-instance.guard.js";
+import { ShopInstanceGuard } from "../../../tenancy/adapters/http/shop-instance.guard.js";
 
 /** For the shop's own Medusa, where its owner cancels orders. Not for buyers. */
 @Public()

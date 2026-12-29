@@ -46,6 +46,19 @@ describe.each(
     expect(await create().findBySlug("kumo")).toEqual(demoTenants[0]);
     expect(await create().findBySlug("nobody")).toBeNull();
   });
+
+  it("keeps the owner's choice about the next day, per shop", async () => {
+    const directory = create();
+    const choices = async () =>
+      [await directory.findBySlug("kumo"), await directory.findBySlug("lumbre")].map((shop) => shop?.nextDayPickup);
+    await directory.setNextDayPickup("tenant_kumo", false);
+    expect(await choices()).toEqual([false, true]);
+    // Applying the profile again must not undo it.
+    await new PostgresTenantRegistry(database).register(demoTenants[0], "http://localhost:9001");
+    expect(await choices()).toEqual([false, true]);
+    await directory.setNextDayPickup("tenant_kumo", true);
+    expect(await choices()).toEqual([true, true]);
+  });
 });
 
 describe.each(

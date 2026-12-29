@@ -97,6 +97,22 @@ it("passes on that a shop is closed", async () => {
   await screen.findByText("休止しています");
 });
 
+it("says on the menu already that ordering is closed for today", async () => {
+  const gateways = createInMemoryGateways("kumo.localhost");
+  gateways.shop.pickupSlots = async () => [];
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <GatewaysContext value={gateways}>
+        <MemoryRouter>
+          <App />
+        </MemoryRouter>
+      </GatewaysContext>
+    </QueryClientProvider>,
+  );
+  await screen.findByText(/注文の受け付けを終了しています/);
+  await screen.findByText("フラットホワイト");
+});
+
 it("takes an order from the menu to the confirmation", async () => {
   open("lumbre.localhost");
   const add = await screen.findByRole("button", { name: "アルパストールを追加" });

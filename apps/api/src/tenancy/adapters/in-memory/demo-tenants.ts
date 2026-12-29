@@ -14,6 +14,7 @@ export const demoTenants = [
     openingWeek: every({ opens: "07:30", closes: "18:00" }),
     preparationMinutes: 10,
     running: true,
+    nextDayPickup: true,
     theme: {
       palette: {
         background: "#eef1f4",
@@ -46,6 +47,7 @@ export const demoTenants = [
     ],
     preparationMinutes: 20,
     running: true,
+    nextDayPickup: true,
     theme: {
       palette: {
         background: "#1c1114",

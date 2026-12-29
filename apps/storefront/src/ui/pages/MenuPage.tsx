@@ -14,6 +14,8 @@ export function MenuPage() {
   const shop = useShop();
   const gateways = useGateways();
   const { data, isPending, isError } = useQuery({ queryKey: ["menu"], queryFn: () => gateways.shop.menu() });
+  // Told here already, not only once the basket is full.
+  const slots = useQuery({ queryKey: ["pickup-slots"], queryFn: () => gateways.shop.pickupSlots() });
   const isLoading = useEnjoyedLoading(isPending) && !isError;
   const items = (!isLoading && data) || [];
   const categories = Map.groupBy(items, (item) => item.category);
@@ -42,6 +44,11 @@ export function MenuPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-5 pb-36">
+        {slots.data?.length === 0 && (
+          <output className="border-line bg-surface mb-8 block rounded-lg border px-4 py-3 font-semibold">
+            ただいま注文の受け付けを終了しています。営業日にあらためてご注文ください。
+          </output>
+        )}
         {isLoading && <PageLoader label="メニューを読み込んでいます" />}
         {isError && <p role="alert">メニューを読み込めませんでした。ページを再読み込みしてください。</p>}
         {[...categories].map(([category, group]) => (

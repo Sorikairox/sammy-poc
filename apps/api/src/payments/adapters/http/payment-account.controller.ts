@@ -4,7 +4,7 @@ import { z } from "zod";
 import { CurrentTenant } from "../../../tenancy/adapters/http/current-tenant.decorator.js";
 import type { Tenant } from "../../../tenancy/domain/tenant.js";
 import { PaymentAccounts, type PaymentAccountStatus } from "../../application/payment-accounts.port.js";
-import { ShopInstanceGuard } from "./shop-instance.guard.js";
+import { ShopInstanceGuard } from "../../../tenancy/adapters/http/shop-instance.guard.js";
 
 const onboardingSchema = z.object({ ownerEmail: z.email(), returnUrl: z.url({ protocol: /^https?$/ }) });
 

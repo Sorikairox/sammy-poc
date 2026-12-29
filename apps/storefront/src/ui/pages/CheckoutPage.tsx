@@ -70,7 +70,7 @@ export function CheckoutPage() {
     <PageLayout title="受け取り時間を選ぶ">
       {slots.isPending && <PageLoader label="受け取り時間を読み込んでいます" />}
       {slots.isError && <p role="alert">受け取り時間を読み込めませんでした。ページを再読み込みしてください。</p>}
-      {slots.data?.length === 0 && <p>{shop.name}は現在、注文を受け付けていません。</p>}
+      {slots.data?.length === 0 && <p>ただいま注文の受け付けを終了しています。営業日にあらためてご注文ください。</p>}
       {pickupAt && (
         <fieldset>
           <legend className="text-muted mb-4">

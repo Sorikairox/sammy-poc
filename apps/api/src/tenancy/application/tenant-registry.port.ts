@@ -1,4 +1,4 @@
-import type { Tenant } from "../domain/tenant.js";
+import type { TenantProfile } from "../domain/tenant.js";
 
 export interface RegisteredShop {
   id: string;
@@ -12,8 +12,8 @@ export interface RegisteredShop {
 /** For managing shops. What serves buyers only needs `TenantDirectory`. */
 export abstract class TenantRegistry {
   abstract list(): Promise<RegisteredShop[]>;
-  /** Registering a shop again updates it, except for whether it is running. A new one isn't. */
-  abstract register(tenant: Omit<Tenant, "running">, commerceUrl: string): Promise<void>;
+  /** Registering a shop again updates it, except for whether it is running and what its owner chose. A new one isn't running. */
+  abstract register(tenant: TenantProfile, commerceUrl: string): Promise<void>;
   /** Buyers can only order from a running shop. */
   abstract setRunning(tenantId: string, running: boolean): Promise<void>;
 }

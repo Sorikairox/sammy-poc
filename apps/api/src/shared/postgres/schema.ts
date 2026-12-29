@@ -29,6 +29,7 @@ export const tenants = platform.table("tenant", {
   commerceUrl: text("commerce_url").notNull(),
   /** Whether it should be running, which is what opens the shop to buyers. */
   running: boolean().notNull().default(true),
+  nextDayPickup: boolean("next_day_pickup").notNull().default(true),
 });
 
 /** The merchant account a shop is paid on. */

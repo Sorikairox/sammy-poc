@@ -12,4 +12,10 @@ export class InMemoryTenantDirectory extends TenantDirectory {
   async findBySlug(slug: string): Promise<Tenant | null> {
     return this.bySlug.get(slug) ?? null;
   }
+
+  async setNextDayPickup(tenantId: string, enabled: boolean): Promise<void> {
+    for (const [slug, tenant] of this.bySlug) {
+      if (tenant.id === tenantId) this.bySlug.set(slug, { ...tenant, nextDayPickup: enabled });
+    }
+  }
 }

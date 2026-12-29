@@ -9,6 +9,7 @@ import { CommissionLedger } from "../src/commission/application/commission-ledge
 import type { InMemoryPaymentGateway } from "../src/payments/adapters/in-memory/in-memory-payment-gateway.js";
 import { PaymentGateway } from "../src/payments/application/payment-gateway.port.js";
 import { Clock } from "../src/shared/clock.port.js";
+import { platformToken } from "../src/shared/medusa/medusa-client.js";
 import { demoTenants } from "../src/tenancy/adapters/in-memory/demo-tenants.js";
 
 const KUMO = "kumo.localhost";
@@ -18,13 +19,14 @@ const NOW = new Date("2026-06-10T01:00:00Z");
 
 describe("Shops (e2e)", () => {
   let app: NestExpressApplication;
+  let now = NOW;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PasswordHasher)
       .useValue(new PasswordHasher({ logN: 10 }))
       .overrideProvider(Clock)
-      .useValue({ now: () => NOW })
+      .useValue({ now: () => now })
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>();
     configureApp(app);
@@ -75,6 +77,37 @@ describe("Shops (e2e)", () => {
       await get(LUMBRE, "/shop").expect(200);
     } finally {
       kumo.running = true;
+    }
+  });
+
+  it("lets only the shop's own Medusa turn off orders for the next day", async () => {
+    process.env.COMMERCE_PLATFORM_SECRET = "a secret for tests";
+    const set = (tenantId: string, body: object) =>
+      post(KUMO, "/shop-instance/pickup-settings", body).set(
+        "authorization",
+        `Bearer ${platformToken("a secret for tests", tenantId)}`,
+      );
+    const slots = async (host: string) => (await get(host, "/pickup-slots").expect(200)).body.slots.length;
+    // 23:00 in Tokyo.
+    now = new Date("2026-06-10T14:00:00Z");
+    try {
+      const { cookie } = await signUp();
+      const tomorrow = await order(KUMO, "flat-white");
+      await post(KUMO, "/shop-instance/pickup-settings", { nextDayPickup: false }, cookie).expect(401);
+      await set("tenant_lumbre", { nextDayPickup: false }).expect(401);
+      await set("tenant_kumo", { nextDayPickup: "no" }).expect(400);
+      expect(await slots(KUMO)).toBeGreaterThan(0);
+
+      await set("tenant_kumo", { nextDayPickup: false }).expect(200);
+      expect(await slots(KUMO)).toBe(0);
+      expect(await slots(LUMBRE)).toBeGreaterThan(0);
+      await post(KUMO, "/orders", tomorrow, cookie).expect(422);
+
+      await set("tenant_kumo", { nextDayPickup: true }).expect(200);
+      await post(KUMO, "/orders", tomorrow, cookie).expect(201);
+    } finally {
+      now = NOW;
+      delete process.env.COMMERCE_PLATFORM_SECRET;
     }
   });
 

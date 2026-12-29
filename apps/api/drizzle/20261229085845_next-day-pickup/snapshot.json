@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "203f0cd1-07ca-4c08-9bd3-0ec210f5493a",
+  "prevIds": [
+    "0abe7075-56de-444f-8266-782c0f542d7b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "platform",
+        "tenant",
+        "next_day_pickup"
+      ],
+      "writes": [
+        "s|col|platform.tenant.next_day_pickup",
+        "n|col|platform.tenant.next_day_pickup",
+        "e|col|platform.tenant.next_day_pickup"
+      ],
+      "reads": [
+        "n|tbl|platform.tenant",
+        "n|sch|platform"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "platform",
+        "table": "tenant",
+        "name": "next_day_pickup",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

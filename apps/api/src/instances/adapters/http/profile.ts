@@ -1,6 +1,6 @@
 import { motionSchema, paletteSchema } from "@sammy/contracts";
 import { z } from "zod";
-import { type Tenant, tenantIdOf } from "../../../tenancy/domain/tenant.js";
+import { type TenantProfile, tenantIdOf } from "../../../tenancy/domain/tenant.js";
 import type { ShopSetup } from "../../domain/instance.js";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Expected HH:mm");
@@ -39,7 +39,7 @@ function isTimeZone(timeZone: string): boolean {
 }
 
 export function fromProfile(profile: z.infer<typeof profileSchema>): {
-  tenant: Omit<Tenant, "running">;
+  tenant: TenantProfile;
   setup: ShopSetup;
 } {
   const { country, taxRate, standardTaxRate, ...tenant } = profile;

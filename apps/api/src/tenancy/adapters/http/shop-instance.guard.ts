@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { type CanActivate, type ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { platformToken } from "../../../shared/medusa/medusa-client.js";
-import type { TenantRequest } from "../../../tenancy/adapters/http/tenant.middleware.js";
+import type { TenantRequest } from "./tenant.middleware.js";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 

@@ -32,9 +32,14 @@ export interface Tenant {
   theme: Theme;
   /** A stopped shop has no menu and takes no orders. */
   running: boolean;
+  /** Whether buyers can still order after the day's last pickup time, for the next open day. The owner's choice. */
+  nextDayPickup: boolean;
 }
 
-export function createTenant(tenant: Tenant): Tenant {
+/** What `tenants/<slug>.json` says. The rest changes while the shop is in use. */
+export type TenantProfile = Omit<Tenant, "running" | "nextDayPickup">;
+
+export function createTenant<T extends TenantProfile>(tenant: T): T {
   assertValidTheme(tenant.theme);
   return tenant;
 }

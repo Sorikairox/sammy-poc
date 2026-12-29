@@ -9,6 +9,7 @@ import {
 } from "@medusajs/framework/http"
 import { translateMessage } from "../lib/messages"
 import { SetCommissionSchema } from "./admin/products/[id]/commission/validators"
+import { PickupSettingsSchema } from "./admin/pickup-settings/validators"
 import { keepStockTracked } from "./admin/products/keep-stock-tracked"
 import { SetStockSchema } from "./admin/stock/[id]/validators"
 import { authenticatePlatform } from "./platform/authenticate-platform"
@@ -57,6 +58,11 @@ export default defineMiddlewares({
       matcher: "/admin/products/:id/commission",
       method: "POST",
       middlewares: [validateAndTransformBody(SetCommissionSchema)],
+    },
+    {
+      matcher: "/admin/pickup-settings",
+      method: "POST",
+      middlewares: [validateAndTransformBody(PickupSettingsSchema)],
     },
     {
       matcher: "/admin/stock/:id",

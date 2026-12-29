@@ -29,6 +29,7 @@ TypeScript only. `README.md` has the commands.
 - The manager holds the master secret behind every shop's admin logins. The API must never get it: keep them separate processes, and `InstancesModule` out of `AppModule`.
 - A Medusa gets only what `medusa-environment.ts` lists: no Stripe keys, and no secret of the platform or another shop.
 - `tenant.running` is what opens a shop to buyers. Only set it once its Medusa answers. The API answers 503 for a stopped shop.
+- What the owner sets while the shop is in use (`nextDayPickup`) is in the `platform` schema, next to the opening hours, and never in `tenants/<slug>.json`: `update` would undo it. Medusa's admin changes it through `/api/shop-instance`.
 - Generate Medusa migrations with `pnpm tenant generate <slug> <module>` only. Medusa's own command writes that tenant's schema into the migration, for every tenant.
 - Buyers are the exception: one account works in every shop, so `identity` has no tenant.
 

@@ -23,4 +23,8 @@ export class PostgresTenantDirectory extends TenantDirectory {
       .where(eq(tenants.id, tenantId));
     return row?.url ?? null;
   }
+
+  async setNextDayPickup(tenantId: string, enabled: boolean): Promise<void> {
+    await this.database.update(tenants).set({ nextDayPickup: enabled }).where(eq(tenants.id, tenantId));
+  }
 }

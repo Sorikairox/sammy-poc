@@ -4,6 +4,7 @@ import { Button, clx, Container, Heading, Label, StatusBadge, Switch, Text, toas
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
+import { NextDayPickup } from "../../components/next-day-pickup"
 import { StockPanel } from "../../components/stock-panel"
 import { useChime } from "../../lib/chime"
 import { sdk } from "../../lib/client"
@@ -245,7 +246,10 @@ const Orders = () => {
 /** What staff need while the shop is open, on one screen. The admin opens here. */
 const DashboardPage = () => (
   <div className="grid items-start gap-3 xl:grid-cols-2">
-    <Orders />
+    <div className="flex flex-col gap-3">
+      <Orders />
+      <NextDayPickup />
+    </div>
     <StockPanel />
   </div>
 )

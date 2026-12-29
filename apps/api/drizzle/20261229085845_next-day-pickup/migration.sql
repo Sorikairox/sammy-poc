@@ -1,0 +1,1 @@
+ALTER TABLE "platform"."tenant" ADD COLUMN "next_day_pickup" boolean DEFAULT true NOT NULL;
