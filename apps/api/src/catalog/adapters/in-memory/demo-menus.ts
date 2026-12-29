@@ -1,9 +1,9 @@
 import type { MenuItem } from "../../domain/menu-item.js";
 
 /** Food and soft drinks to take away. */
-const reducedTax = { taxRateBps: 800, commissionRateBps: 500 };
+const reducedTax = { taxRateBps: 800, commissionRateBps: 500, stock: null };
 /** Everything else, alcohol included. */
-const standardTax = { taxRateBps: 1000, commissionRateBps: 500 };
+const standardTax = { taxRateBps: 1000, commissionRateBps: 500, stock: null };
 
 export const demoMenus: Record<string, MenuItem[]> = {
   tenant_kumo: [

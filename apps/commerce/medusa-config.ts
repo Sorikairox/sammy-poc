@@ -38,8 +38,20 @@ const japaneseByDefault = {
   ],
 }
 
+/** Medusa's home is the order list. Ours is the dashboard: see also `widgets/start-on-dashboard.tsx`. */
+const startOnDashboard = {
+  name: "start-on-dashboard",
+  transformIndexHtml: () => [
+    {
+      tag: "script",
+      injectTo: "head-prepend" as const,
+      children: `if (/^\\/app\\/?$/.test(location.pathname)) history.replaceState(null, "", "/app/counter")`,
+    },
+  ],
+}
+
 module.exports = defineConfig({
-  admin: { vite: () => ({ plugins: [japaneseByDefault] }) },
+  admin: { vite: () => ({ plugins: [japaneseByDefault, startOnDashboard] }) },
   modules: [
     { resolve: "./src/modules/platform" },
     {

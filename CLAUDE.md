@@ -46,8 +46,11 @@ TypeScript only. `README.md` has the commands.
 - A payment's shop is the owner of its Stripe account, never its metadata: shops can edit that.
 
 **Orders in Medusa**
-- A fulfillment means "ready at the counter", and delivered means "collected". `markOrderReadyWorkflow` and `markOrderCollectedWorkflow` do both, for the order's page and the counter screen (`admin/routes/counter`).
-- We create orders without Medusa's checkout, so `placePickupOrderWorkflow` reserves stock itself. Keep that: tracked items can't be marked as ready without it.
+- A fulfillment means "ready at the counter", and delivered means "collected". `markOrderReadyWorkflow` and `markOrderCollectedWorkflow` do both, for the order's page and the dashboard.
+- We create orders without Medusa's checkout, so `placePickupOrderWorkflow` reserves stock itself. Keep that: items can't be marked as ready without it.
+- Every product has a stock. `trackStockWorkflow` sees to it, from hooks on Medusa's own workflows, and `keepStockTracked` stops Medusa's forms from turning it off, which would delete the count. New products start at zero.
+- What the shop sees and sets is how many are left to sell, without what open orders reserved: use `setStockWorkflow`.
+- The dashboard (`admin/routes/counter`) is where the admin opens: orders and stock, one press each. Keep what staff do all day there, not in submenus. `migration-scripts/simplify-admin.ts` hides the parts of Medusa's menu that do nothing here.
 - Our widgets show up below Medusa's own sections. Only the page's default layout moves them (`migration-scripts/show-ready-button-first.ts`).
 
 **Money** is an integer in the currency's minor unit (JPY has none). Medusa stores decimal amounts: `apps/commerce/src/lib` converts, so nothing outside Medusa sees them.

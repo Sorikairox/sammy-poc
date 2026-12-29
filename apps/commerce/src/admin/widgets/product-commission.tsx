@@ -13,6 +13,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { sdk } from "../lib/client"
 import { EarningsBreakdown, formatRate, toInput } from "../lib/earnings"
+import { parseNumber } from "../lib/number"
+import type { StockItem } from "../lib/stock"
 import { useText } from "../lib/text"
 
 type Variant = {
@@ -21,27 +23,13 @@ type Variant = {
   price: number | null
   cost: number | null
   tax_rate_bps: number | null
-  not_on_menu:
-    | "price"
-    | "tax"
-    | "cost"
-    | "commission"
-    | "unpublished"
-    | "sold-out"
-    | null
+  not_on_menu: StockItem["not_on_menu"]
 }
 
 type CommissionResponse = {
   currency: string
   rate_bps: number | null
   variants: Variant[]
-}
-
-/** `null` for anything that isn't a plain, positive number. Accepts "1,200" and full-width "１２００". */
-const parse = (value: string) => {
-  const plain = value.normalize("NFKC").replace(/,/g, "").trim()
-  const number = Number(plain)
-  return plain && Number.isFinite(number) && number >= 0 ? number : null
 }
 
 const CommissionForm = ({
@@ -63,11 +51,11 @@ const CommissionForm = ({
     )
   )
 
-  const rateNumber = parse(rate)
+  const rateNumber = parseNumber(rate)
   const rateBps = rateNumber === null ? Number.NaN : Math.round(rateNumber * 100)
   const isRateValid = isValidCommissionRate(rateBps)
   const costOf = (id: string) => {
-    const cost = parse(costs[id] ?? "")
+    const cost = parseNumber(costs[id] ?? "")
     return cost === null ? null : toMinorUnits(cost, currency)
   }
   const isComplete = variants.every(({ id }) => costOf(id) !== null)

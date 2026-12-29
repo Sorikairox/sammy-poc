@@ -21,6 +21,7 @@ const item = {
   cost: 160,
   taxRateBps: 800,
   commissionRateBps: 300,
+  stock: 5,
 };
 
 it("asks each shop's own Medusa, with a token only that one accepts", async () => {

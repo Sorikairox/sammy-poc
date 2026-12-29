@@ -10,6 +10,9 @@ import {
 } from "@medusajs/medusa/core-flows"
 import { getShop, STANDARD_TAX_TYPE } from "../lib/shop"
 import { setProductCommissionWorkflow } from "../workflows/set-product-commission"
+import { setStockWorkflow } from "../workflows/set-stock"
+
+const SAMPLE_STOCK = 20
 
 type SampleItem = {
   name: string
@@ -77,7 +80,6 @@ export default async function addSampleMenu({ container }: ExecArgs) {
               {
                 title: "レギュラー",
                 options: { サイズ: "レギュラー" },
-                manage_inventory: false,
                 prices: [{ currency_code: shop.currency, amount: item.price }],
               },
             ],
@@ -96,6 +98,9 @@ export default async function addSampleMenu({ container }: ExecArgs) {
           },
         ],
       },
+    })
+    await setStockWorkflow(container).run({
+      input: { variant_id: product.variants[0].id, available: SAMPLE_STOCK },
     })
   }
   logger.info(`Added ${items.length} items to the menu.`)

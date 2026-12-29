@@ -16,6 +16,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         cost: variant.cost,
         taxRateBps: variant.taxRateBps,
         commissionRateBps: variant.commissionRateBps,
+        stock: variant.stock,
       })),
   })
 }

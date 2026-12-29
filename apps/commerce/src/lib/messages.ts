@@ -8,6 +8,7 @@ const minimum = `${MINIMUM_COMMISSION_RATE_BPS / 100}%`
  */
 export const MESSAGES = {
   orderNotFound: { ja: "注文が見つかりません。", en: "Order not found." },
+  productNotFound: { ja: "商品が見つかりません。", en: "Product not found." },
   orderCancelled: {
     ja: "この注文は、キャンセルまたは返金済みです。",
     en: "This order has been cancelled or refunded.",

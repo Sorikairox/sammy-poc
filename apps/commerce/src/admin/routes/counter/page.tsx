@@ -1,8 +1,10 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { House } from "@medusajs/icons"
 import { Button, clx, Container, Heading, Label, StatusBadge, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
+import { StockPanel } from "../../components/stock-panel"
 import { useChime } from "../../lib/chime"
 import { sdk } from "../../lib/client"
 import { useText } from "../../lib/text"
@@ -45,7 +47,7 @@ const OrderRow = ({ order, now }: { order: CounterOrder; now: number }) => {
       toast.error(
         // The browser's own message for a lost connection is always in English.
         error instanceof TypeError
-          ? t("counter.connectionError")
+          ? t("common.connectionError")
           : error.message
       ),
     networkMode: "always",
@@ -163,7 +165,7 @@ const useNewOrderChime = (orders: CounterOrder[] | undefined) => {
   return chime
 }
 
-const CounterPage = () => {
+const Orders = () => {
   const { t } = useText()
   const { data, isPending, isError, dataUpdatedAt } = useQuery({
     queryKey: QUERY_KEY,
@@ -184,7 +186,7 @@ const CounterPage = () => {
   return (
     <Container className="divide-y p-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-4">
-        <Heading level="h1">{t("counter.title")}</Heading>
+        <Heading level="h2">{t("counter.title")}</Heading>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {data && (
             <Text size="small" leading="compact" className="text-ui-fg-subtle">
@@ -240,14 +242,23 @@ const CounterPage = () => {
   )
 }
 
+/** What staff need while the shop is open, on one screen. The admin opens here. */
+const DashboardPage = () => (
+  <div className="grid items-start gap-3 xl:grid-cols-2">
+    <Orders />
+    <StockPanel />
+  </div>
+)
+
+// `migration-scripts/simplify-admin.ts` puts it first in the menu.
 export const config = defineRouteConfig({
-  label: "counter.title",
+  label: "dashboard.title",
   translationNs: "shop",
-  nested: "/orders",
+  icon: House,
 })
 
-const Breadcrumb = () => useText().t("counter.title")
+const Breadcrumb = () => useText().t("dashboard.title")
 
 export const handle = { breadcrumb: () => <Breadcrumb /> }
 
-export default CounterPage
+export default DashboardPage

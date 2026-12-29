@@ -9,6 +9,8 @@ import {
 } from "@medusajs/framework/http"
 import { translateMessage } from "../lib/messages"
 import { SetCommissionSchema } from "./admin/products/[id]/commission/validators"
+import { keepStockTracked } from "./admin/products/keep-stock-tracked"
+import { SetStockSchema } from "./admin/stock/[id]/validators"
 import { authenticatePlatform } from "./platform/authenticate-platform"
 import { FindOrdersSchema, PlaceOrderSchema } from "./platform/validators"
 
@@ -47,9 +49,19 @@ export default defineMiddlewares({
       middlewares: [validateAndTransformQuery(FindOrdersSchema, {})],
     },
     {
+      matcher: "/admin/products*",
+      method: "POST",
+      middlewares: [keepStockTracked],
+    },
+    {
       matcher: "/admin/products/:id/commission",
       method: "POST",
       middlewares: [validateAndTransformBody(SetCommissionSchema)],
+    },
+    {
+      matcher: "/admin/stock/:id",
+      method: "POST",
+      middlewares: [validateAndTransformBody(SetStockSchema)],
     },
   ],
 })

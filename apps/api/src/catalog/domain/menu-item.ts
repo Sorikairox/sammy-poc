@@ -18,6 +18,8 @@ export interface MenuItem {
   taxRateBps: number;
   /** Our part of the margin on this item, in basis points. The shop chooses it. */
   commissionRateBps: number;
+  /** How many are left to sell. `null` when nobody counts them. */
+  stock: number | null;
 }
 
 export function createMenuItem(item: MenuItem): MenuItem {

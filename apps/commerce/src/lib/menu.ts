@@ -26,6 +26,7 @@ export type NotOnMenu =
 
 export type MenuVariant = {
   id: string
+  productId: string
   title: string
   name: string
   description: string
@@ -35,6 +36,8 @@ export type MenuVariant = {
   cost: number | null
   taxRateBps: number | null
   commissionRateBps: number | null
+  /** How many are left to sell. */
+  stock: number
   notOnMenu: NotOnMenu
 }
 
@@ -65,8 +68,6 @@ export async function getMenu(
       "variants.title",
       "variants.variant_rank",
       "variants.created_at",
-      "variants.manage_inventory",
-      "variants.allow_backorder",
       "variants.calculated_price.*",
     ],
     filters: productId ? { id: productId } : {},
@@ -149,10 +150,8 @@ export async function getMenu(
         !!product.sales_channels?.some(
           (channel) => channel?.id === shop.salesChannelId
         )
-      const isSoldOut =
-        variant.manage_inventory &&
-        !variant.allow_backorder &&
-        !((availability[variant.id]?.availability ?? 0) > 0)
+      // Every variant is tracked: see `workflows/track-stock.ts`.
+      const stock = Math.max(0, availability[variant.id]?.availability ?? 0)
 
       let notOnMenu: NotOnMenu = null
       if (price === null) notOnMenu = "price"
@@ -160,10 +159,11 @@ export async function getMenu(
       else if (cost === null) notOnMenu = "cost"
       else if (commissionRateBps === null) notOnMenu = "commission"
       else if (!isPublished) notOnMenu = "unpublished"
-      else if (isSoldOut) notOnMenu = "sold-out"
+      else if (stock === 0) notOnMenu = "sold-out"
 
       return {
         id: variant.id,
+        productId: product.id,
         title: variant.title,
         name:
           product.variants.length > 1
@@ -175,6 +175,7 @@ export async function getMenu(
         cost,
         taxRateBps,
         commissionRateBps,
+        stock,
         notOnMenu,
       }
     })
